@@ -108,8 +108,9 @@ function buildSlides(){
   S=[];
   const add=(theme,html,extra="")=>S.push({theme,html,extra});
   const T=D.totals, H=D.haha||{}, R=D.reply||{};
-  const mb=tot(D.by_month), wb=tot(D.by_weekday), hb=tot(D.by_hour);
-  const bm=argmax(mb), bw=argmax(wb), bh=argmax(hb);
+  const mb=tot(D.by_month), wb=tot(D.by_weekday);
+  const bm=argmax(mb), bw=argmax(wb);
+  const peak=argmax(D.heat.flat()), pr=Math.floor(peak/24), ph=peak%24;
   const days=Math.max(1,Math.round((new Date(D.range_end+"T12:00")-new Date(D.year+"-01-01T12:00"))/864e5)+1);
   const people=(D.top_people||[]).map(d=>({...d,label:nm(d.name)}));
   const groups=(D.top_groups||[]).map(d=>({...d,label:d.name.split(", ").map(nm).join(", ")}));
@@ -164,8 +165,12 @@ function buildSlides(){
 
   add("navy",`<div class="body">
     <div class="kicker r">Prime time</div>
-    <div class="h r" style="--d:1"><em>${WD[bw]}s</em> around <em>${HR(bh)}</em>.</div>
-    <p class="p r" style="--d:2">That's when your phone never stops. ${WD[bw]}s brought <b>${fmt(wb[bw])}</b> messages, and the ${HR(bh)} hour alone had <b>${fmt(hb[bh])}</b>.</p>
+    <div class="h r" style="--d:1"><em>${WD[pr]}s</em> around <em>${HR(ph)}</em>.</div>
+    <p class="p r" style="--d:2">That's when your phone never stops.
+      The busiest hour of the week: <b>${fmt(D.heat[pr][ph])}</b> message${D.heat[pr][ph]===1?"":"s"} between ${HR(ph)} and ${HR((ph+1)%24)} on ${WD[pr]}s.
+      ${bw===pr
+        ?`${WD[bw]}s were the busiest day overall too, with <b>${fmt(wb[bw])}</b>.`
+        :`The busiest day overall was ${WD[bw]}, with <b>${fmt(wb[bw])}</b>.`}</p>
     <div class="r" style="--d:3;margin-top:2cqw">${heatChart()}</div>
     <div class="legend r" style="--d:4;align-items:center;gap:1.6cqw">Quiet ${[.06,.25,.5,.75,1].map(o=>`<i style="background:var(--acc);opacity:${o};margin:0"></i>`).join("")} Busy</div>
    </div>`,"--gx:75%;--gy:95cqh");
