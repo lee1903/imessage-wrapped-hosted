@@ -9,7 +9,7 @@ There are two ways to make yours, and in both your messages never leave your com
 
 ## Make yours
 
-You need a Mac that has your iMessages on it (Messages signed in, synced with iCloud) and a recent desktop browser: Chrome, Safari 16 or later, Firefox or Edge. It takes about two minutes. On a phone, the site asks you to use your Mac, because that's where your messages file lives.
+You need a Mac that has your iMessages on it (Messages signed in, synced with iCloud) and a recent desktop browser: Chrome, Safari 16 or later, Firefox or Edge. It takes about two minutes. On a phone, the site asks you to open it on your Mac, because that's where your messages file lives.
 
 Open **[imessage-wrapped-hosted.vercel.app](https://imessage-wrapped-hosted.vercel.app)** and follow the two steps on the page:
 

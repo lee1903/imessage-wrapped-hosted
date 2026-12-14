@@ -201,7 +201,7 @@ test.describe("on a phone", () => {
     const w = watch(page);
     await page.goto("/");
     await expect(page.locator("#phone")).toBeVisible();
-    await expect(page.locator("#phone")).toContainText("Use your Mac for this");
+    await expect(page.locator("#phone")).toContainText("Open this on your Mac");
     await expect(page.locator("#steps")).toBeHidden();
     await expect(page.locator("#phone button")).toHaveCount(0);
     await expect(page.locator("#status")).toBeHidden();

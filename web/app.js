@@ -300,7 +300,7 @@ $(".nav-cta").addEventListener("click", () => {
 });
 
 // ------------------------------------------------------------------ boot
-// Phones can't get at chat.db, so they get the "use your Mac" notice and skip loading Python (13 MB).
+// Phones can't get at chat.db, so they get the "open this on your Mac" notice and skip loading Python (13 MB).
 if (isPhone()) {
   $("#phone").hidden = false;
   $("#steps").hidden = true;
