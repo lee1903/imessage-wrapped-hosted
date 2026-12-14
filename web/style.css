@@ -28,6 +28,17 @@ main{max-width:980px;margin:0 auto;padding:0 24px 40px}
 .lede.strong{color:var(--ink);font-weight:600}
 .hero-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px}
 
+/* sample slides: a fanned, overlapping row */
+.showcase{display:flex;justify-content:center;align-items:center;padding:8px 0 76px;margin-top:-8px}
+.showcase img{position:relative;display:block;width:min(29vw,272px);height:auto;border-radius:22px;
+  box-shadow:0 34px 60px -18px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08);transition:transform .35s ease}
+.showcase img:nth-child(1){transform:rotate(-6deg) translate(0,6%);z-index:1}
+.showcase img:nth-child(2){transform:scale(1.05);z-index:2;margin:0 .5%}
+.showcase img:nth-child(3){transform:rotate(6deg) translate(0,6%);z-index:1}
+.showcase img:nth-child(1):hover{transform:rotate(-8deg) translate(-2%,3%)}
+.showcase img:nth-child(2):hover{transform:scale(1.08) translateY(-2%)}
+.showcase img:nth-child(3):hover{transform:rotate(8deg) translate(2%,3%)}
+
 .btn{font:inherit;font-weight:700;font-size:16px;border-radius:999px;padding:12px 22px;border:1px solid var(--line);background:#ffffff10;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
 .btn:hover:not(:disabled){background:#ffffff1c}
 .btn.primary{background:var(--acc);color:#14110d;border-color:var(--acc)}
@@ -52,6 +63,8 @@ main{max-width:980px;margin:0 auto;padding:0 24px 40px}
 .points{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;margin-top:22px}
 .points li{color:var(--muted)}
 .points b{display:block;color:var(--ink);font-size:18px;margin-bottom:2px}
+.emo{margin-right:.4em;font-style:normal}
+.emo-title{font-size:.8em;letter-spacing:0;vertical-align:.04em}
 
 .steps{list-style:none;counter-reset:step;margin-top:26px;display:grid;gap:34px}
 .steps>li{counter-increment:step;position:relative;padding-left:56px}
@@ -99,6 +112,9 @@ select{font:inherit;font-weight:700;color:var(--ink);background:#ffffff10;border
 .foot{max-width:980px;margin:0 auto;padding:10px 24px 48px;color:var(--muted);font-size:14px}
 
 @media (max-width:640px){
+  .showcase{padding:0 0 48px}
+  .showcase img{width:28vw;border-radius:10px}
+  .showcase img:nth-child(2){margin:0 .5%}
   .points{grid-template-columns:1fr}
   .panel,.notice{padding:24px 20px;border-radius:20px}
   .steps>li{padding-left:0;padding-top:48px}

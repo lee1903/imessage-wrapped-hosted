@@ -26,13 +26,20 @@
 
 <main>
   <section class="hero">
-    <h1>Your year<br>in texts.</h1>
+    <h1>Your year<br>in texts <span class="emo-title" aria-hidden="true">💬</span></h1>
     <p class="lede">A Spotify Wrapped-style story of your <span class="js-year">2026</span> in iMessage: who you text the most, when you're up at 2am, who makes you laugh, and who you leave on read.</p>
     <p class="lede strong">It all happens inside this browser tab. Your messages never leave your computer.</p>
     <div class="hero-actions">
       <a class="btn primary" href="#steps">Get started</a>
       <span class="status" id="status" data-state="loading"><i></i><span id="statusText">Getting ready…</span></span>
     </div>
+  </section>
+
+  <!-- Sample slides made from invented data (scripts/preview_data.py, regenerate with `npm run previews`). -->
+  <section class="showcase" aria-label="Sample slides">
+    <img src="img/sample-left-on-read.jpg" width="675" height="1200" alt="Sample slide: Left on read, ranking the people you left on read">
+    <img src="img/sample-summary.jpg" width="675" height="1200" alt="Sample slide: My 2026 in texts, a summary with top people, group chats, emoji and streak">
+    <img src="img/sample-funniest.jpg" width="675" height="1200" alt="Sample slide: The funniest people you know, with the texts that made you laugh">
   </section>
 
   <section class="notice" id="phone" hidden>
@@ -50,15 +57,15 @@
   <section class="panel" id="privacy">
     <h2><span aria-hidden="true">🔒</span> How your data stays private</h2>
     <ul class="points">
-      <li><b>Nothing is uploaded.</b> Your files are opened by Python running inside this tab, using WebAssembly. There is no server that receives them: this website is just a folder of static files.</li>
-      <li><b>The browser enforces it.</b> A Content Security Policy only lets this page talk to the site it came from, and the page finishes loading everything it needs before you choose any files. After that it makes no requests at all.</li>
-      <li><b>Try it offline.</b> Once the badge above says <i>Ready</i>, turn off Wi-Fi. Everything below still works.</li>
-      <li><b>Check the code.</b> It's all <a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">open source on GitHub</a>, and you can run your own copy.</li>
+      <li><b><span class="emo" aria-hidden="true">💻</span>Nothing is uploaded.</b> Your files are opened by Python running inside this tab, using WebAssembly. There is no server that receives them: this website is just a folder of static files.</li>
+      <li><b><span class="emo" aria-hidden="true">🛡️</span>The browser enforces it.</b> A Content Security Policy only lets this page talk to the site it came from, and the page finishes loading everything it needs before you choose any files. After that it makes no requests at all.</li>
+      <li><b><span class="emo" aria-hidden="true">✈️</span>Try it offline.</b> Once the badge above says <i>Ready</i>, turn off Wi-Fi. Everything below still works.</li>
+      <li><b><span class="emo" aria-hidden="true">🔍</span>Check the code.</b> It's all <a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">open source on GitHub</a>, and you can run your own copy.</li>
     </ul>
   </section>
 
   <section class="panel" id="steps">
-    <h2>Make your Wrapped</h2>
+    <h2><span aria-hidden="true">🎁</span> Make your Wrapped</h2>
     <p class="muted">You'll need a Mac that has your iMessages on it. It takes about two minutes.</p>
 
     <ol class="steps">
@@ -94,7 +101,7 @@
 
     <div class="go">
       <label class="year">Year <select id="year"></select></label>
-      <button class="btn primary" id="goBtn" type="button" disabled>Make my Wrapped</button>
+      <button class="btn primary" id="goBtn" type="button" disabled>🎬 Make my Wrapped</button>
     </div>
     <p class="offline-tip"><span aria-hidden="true">✈︎</span> Want proof? Turn off Wi-Fi now. It still works.</p>
 

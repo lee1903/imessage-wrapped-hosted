@@ -36,6 +36,10 @@ test("loads under the CSP with no violations or errors", async ({ page }) => {
   await ready(page);
   await expect(page.locator("h1")).toContainText("Your year");
   await expect(page.locator("#privacy")).toContainText("How your data stays private");
+  // The three sample slides load (from this site).
+  const imgs = page.locator(".showcase img");
+  await expect(imgs).toHaveCount(3);
+  for (const i of await imgs.all()) await expect.poll(() => i.evaluate((el) => el.complete && el.naturalWidth)).toBe(675);
   await expect(page.locator('a[href="https://github.com/lee1903/imessage-wrapped-hosted"]').first()).toBeVisible();
   expect(w.csp).toEqual([]);
   expect(w.errors).toEqual([]);

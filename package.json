@@ -11,7 +11,8 @@
     "test": "npm run test:py && npm run test:web",
     "test:py": "python3 -m pytest tests -q",
     "test:web": "node scripts/build.mjs && playwright test",
-    "bench": "node scripts/bench.mjs"
+    "bench": "node scripts/bench.mjs",
+    "previews": "node scripts/previews.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
