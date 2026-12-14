@@ -68,7 +68,7 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 
 /* sample slides: a fanned, overlapping row */
 .showcase{display:flex;justify-content:center;align-items:center;margin:64px auto 0;max-width:1024px;padding-bottom:24px}
-.showcase img{position:relative;display:block;width:min(28vw,262px);height:auto;border-radius:clamp(12px,2.4vw,24px);
+.showcase img{position:relative;display:block;width:min(33.6vw,314px);height:auto;border-radius:clamp(12px,2.4vw,24px);
   box-shadow:0 34px 60px -18px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.08);transition:transform .45s cubic-bezier(.25,.1,.25,1)}
 .showcase img:nth-child(1){transform:rotate(-6deg) translate(4%,6%);z-index:1}
 .showcase img:nth-child(2){transform:scale(1.06);z-index:2}
@@ -76,6 +76,8 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .showcase img:nth-child(1):hover{transform:rotate(-8deg) translate(0,3%)}
 .showcase img:nth-child(2):hover{transform:scale(1.09) translateY(-2%)}
 .showcase img:nth-child(3):hover{transform:rotate(8deg) translate(0,3%)}
+/* Below ~1000px the three cards would run past the screen edge: tuck the outer ones behind the middle. */
+@media (max-width:1000px){.showcase img:nth-child(1){margin-right:-4vw}.showcase img:nth-child(3){margin-left:-4vw}}
 
 /* statement */
 .statement{padding:72px 24px 80px}
