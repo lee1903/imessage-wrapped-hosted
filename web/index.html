@@ -49,7 +49,6 @@
       <a class="btn primary" href="#steps">Get started</a>
       <a class="more" href="#privacy">How it stays private</a>
     </div>
-    <span class="status" id="status" data-state="loading"><i></i><span id="statusText">Getting ready…</span></span>
 
     <!-- Sample slides made from invented data (scripts/preview_data.py, regenerate with `npm run previews`). -->
     <div class="showcase" aria-label="Sample slides">
@@ -95,9 +94,12 @@
           <p>A Content Security Policy only lets this page talk to the site it came from, and the page finishes loading everything it needs before you choose any files. After that it makes no requests at all.</p>
         </li>
         <li class="tile">
-          <span class="ico" aria-hidden="true">✈️</span>
+          <div class="tile-head">
+            <span class="ico" aria-hidden="true">✈️</span>
+            <span class="status" id="status" data-state="loading"><i></i><span id="statusText">Getting ready…</span></span>
+          </div>
           <h3>Try it offline.</h3>
-          <p>Once the badge above says <i>Ready</i>, turn off Wi-Fi. Everything below still works.</p>
+          <p>Once this badge says <i>Ready</i>, turn off Wi-Fi. Everything below still works.</p>
         </li>
         <li class="tile">
           <span class="ico" aria-hidden="true">🔍</span>

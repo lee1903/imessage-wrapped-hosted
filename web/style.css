@@ -58,7 +58,7 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .hero-actions{display:flex;justify-content:center;align-items:center;gap:26px;flex-wrap:wrap;margin-top:34px}
 .more{font-size:18px;font-weight:600}
 .more::after{content:"";display:inline-block;width:.42em;height:.42em;border:solid currentColor;border-width:.12em .12em 0 0;transform:rotate(45deg);margin-left:.35em;vertical-align:.08em}
-.status{display:inline-flex;align-items:center;gap:8px;margin-top:24px;font-size:13px;font-weight:600;color:var(--muted);
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);
   padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:#ffffff08}
 .status i{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:pulse 1.2s ease-in-out infinite}
 .status[data-state=ready]{color:var(--ink)}
@@ -101,6 +101,7 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .tile:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
 .tile h3{font-family:var(--display);font-size:25px;line-height:1.15;font-weight:700;letter-spacing:-.025em;margin:20px 0 8px}
 .tile p{color:var(--muted)}
+.tile-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .ico{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;background:#ffffff0d;font-size:26px;line-height:1}
 
 /* ---------------------------------------------------------------- steps */
