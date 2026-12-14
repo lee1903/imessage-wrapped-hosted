@@ -1,7 +1,5 @@
 # iMessage Wrapped
 
-by Brian Lee
-
 A Spotify Wrapped-style story of your year in iMessage: who you text the most, when you're up at 2am, who makes you laugh, your texts that landed hardest, and who you leave on read. You tap through it like an Instagram story and can save every slide as an image to post.
 
 There are two ways to make yours, and in both your messages never leave your computer:
