@@ -69,7 +69,6 @@ let D=null, S=[], slides=[], bars=[], cur=-1, exportN=null;
 
 // ------------------------------------------------------------------ building blocks
 const legend=`<div class="legend r" style="--d:2"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--them)"></i>Them</span></div>`;
-const foot=(r="")=>`<div class="foot"><span>iMessage Wrapped ${D.year}</span><span>${r}</span></div>`;
 function hbars(items,{single=null,start=1,d0=2,big=false}={}){
   const max=Math.max(1,...items.map(d=>single?d.n:d.sent+d.received));
   return `<div class="hb${big?" big":""}">${items.map((d,i)=>{const t=single?d.n:d.sent+d.received;
@@ -118,14 +117,13 @@ function buildSlides(){
   const fc=H.funny_count||[], fa=H.fans_count||[];
   const tapGiven=(D.tap_me||[]).map(([k,n])=>({label:k,n})), tapGot=(D.tap_them||[]).map(([k,n])=>({label:k,n}));
   const hahaGiven=((D.tap_me||[]).find(([k])=>k.includes("Haha"))||[0,0])[1];
-  const span="Jan 1 – "+dateFmt(D.range_end);
 
   add("violet",`<div class="body">
     <div class="h r" style="font-size:20cqw;line-height:.86;letter-spacing:-.045em">iMessage<br>Wrapped</div>
     <div class="mega r" style="--d:1;font-size:15cqw;line-height:1">${D.year}</div>
     <div class="h r" style="--d:2;font-size:8.5cqw;margin-top:4cqw">Your year in <em>texts</em>.</div>
     <p class="p r" style="--d:3">${fmt(T.messages)} messages, ${fmt(T.people)} people and ${fmt(T.groups)} group chats. Let's get into it.</p>
-   </div>${foot(span)}`,"--gx:85%;--gy:-25cqw");
+   </div>`,"--gx:85%;--gy:-25cqw");
 
   add("navy",`<div class="body">
     <div class="kicker r">The grand total</div>
@@ -136,7 +134,7 @@ function buildSlides(){
      <div class="tile"><div class="n">${fmt(T.received)}</div><div class="l"><i class="sw" style="background:var(--them)"></i>sent to you · ${pct(T.received,T.messages)}%</div></div>
     </div>
     <p class="p r" style="--d:4">${T.received>T.sent&&T.sent?`You're more of a <b>listener</b>. For every text you sent, ${(T.received/T.sent).toFixed(1)} came back.`:`You carry the conversation: you sent more than you got.`}</p>
-   </div>${foot("Sent vs. received")}`);
+   </div>`);
 
   if(people.length){ const p1=people[0];
     add("plum",`<div class="body" style="gap:3.2cqw">
@@ -145,7 +143,7 @@ function buildSlides(){
       <p class="p r" style="--d:1"><b>${fmt(p1.sent+p1.received)}</b> one-on-one messages this year.</p>
       ${legend}
       ${hbars(people.slice(0,5),{big:true})}
-     </div>${foot(`Top ${Math.min(5,people.length)} people`)}`,"--gx:10%;--gy:-45cqw"); }
+     </div>`,"--gx:10%;--gy:-45cqw"); }
 
   if(groups.length){ const g0=groups[0];
     add("forest",`<div class="body" style="gap:3.2cqw">
@@ -154,7 +152,7 @@ function buildSlides(){
       <p class="p r" style="--d:1"><b>${fmt(g0.sent+g0.received)}</b> messages from ${g0.members} people, and <b>${fmt(g0.sent)}</b> of them were yours.</p>
       ${legend}
       ${hbars(groups.slice(0,5),{big:true})}
-     </div>${foot("Top group chats")}`,"--gx:90%"); }
+     </div>`,"--gx:90%"); }
 
   add("violet",`<div class="body">
     <div class="kicker r">Peak season</div>
@@ -162,7 +160,7 @@ function buildSlides(){
     <p class="p r" style="--d:2"><b>${fmt(mb[bm])}</b> messages. Your busiest single day was <b>${dateFmt(T.busiest_day[0])}</b>, with <b>${fmt(T.busiest_day[1])}</b>.</p>
     ${legend}
     <div class="r" style="--d:3;margin-top:2cqw">${monthsChart(mb,bm)}</div>
-   </div>${foot("By month")}`,"--gx:15%");
+   </div>`,"--gx:15%");
 
   add("navy",`<div class="body">
     <div class="kicker r">Prime time</div>
@@ -170,7 +168,7 @@ function buildSlides(){
     <p class="p r" style="--d:2">That's when your phone never stops. ${WD[bw]}s brought <b>${fmt(wb[bw])}</b> messages, and the ${HR(bh)} hour alone had <b>${fmt(hb[bh])}</b>.</p>
     <div class="r" style="--d:3;margin-top:2cqw">${heatChart()}</div>
     <div class="legend r" style="--d:4;align-items:center;gap:1.6cqw">Quiet ${[.06,.25,.5,.75,1].map(o=>`<i style="background:var(--acc);opacity:${o};margin:0"></i>`).join("")} Busy</div>
-   </div>${foot("When you text")}`,"--gx:75%;--gy:95cqh");
+   </div>`,"--gx:75%;--gy:95cqh");
 
   if(ng) add("night",`<div class="body">
     <div class="kicker r">Latest-night texter 🌙</div>
@@ -178,7 +176,7 @@ function buildSlides(){
     <p class="p r" style="--d:2">sent you <b>${fmt(ng.n)}</b> messages between midnight and 5am. That's ${ng.share}% of everything they sent you.</p>
     ${D.night.length>1?`<div class="r" style="--d:3;margin-top:1cqw">${rank(D.night.slice(1),r=>`<b>${fmt(r.n)}</b>`,{start:2,d0:3})}</div>`:""}
     <p class="p r" style="--d:8">You're guilty too: <b>${fmt(T.my_night_msgs)}</b> of your own texts went out after midnight.</p>
-   </div>${foot("After midnight")}`,"--gx:85%;--gy:-55cqw");
+   </div>`,"--gx:85%;--gy:-55cqw");
 
   if(st&&st.days>=2) add("ember",`<div class="body">
     <div class="kicker r">Longest streak 🔥</div>
@@ -186,7 +184,7 @@ function buildSlides(){
     <div class="h r" style="--d:2">days in a row with <em>${esc(nm(st.name))}</em>.</div>
     <p class="p r" style="--d:3">${dateFmt(st.from)} through ${dateFmt(st.to)}, without missing a day.</p>
     ${D.streaks.length>1?`<div class="r" style="--d:4;margin-top:1cqw">${rank(D.streaks.slice(1),r=>`<b>${r.days}</b> days`,{start:2,d0:4})}</div>`:""}
-   </div>${foot("Daily streaks")}`,"--gx:50%;--gy:-65cqw");
+   </div>`,"--gx:50%;--gy:-65cqw");
 
   if(R.mine_median_s!=null&&R.theirs_median_s!=null){ const [myN,myU]=dur(R.mine_median_s), [thN,thU]=dur(R.theirs_median_s);
     add("forest",`<div class="body">
@@ -197,7 +195,7 @@ function buildSlides(){
        <div class="tile"><div class="n">${thN}<span style="font-size:5cqw;font-weight:600;letter-spacing:0;margin-left:1.2cqw">${thU}</span></div><div class="l"><i class="sw" style="background:var(--them)"></i>their typical reply</div></div>
       </div>
       <p class="p r" style="--d:3">Median reply time in one-on-one chats, across <b>${fmt(R.n_mine+R.n_theirs)}</b> back-and-forths. Gaps longer than 12 hours don't count as replies.</p>
-     </div>${foot("Reply time")}`,"--gx:15%;--gy:75cqh"); }
+     </div>`,"--gx:15%;--gy:75cqh"); }
 
   if((D.emoji_me||[]).length) add("plum",`<div class="body">
     <div class="kicker r">Your emoji of the year</div>
@@ -206,7 +204,7 @@ function buildSlides(){
     ${D.emoji_me.length>1?`<div class="emo-row r" style="--d:3">${D.emoji_me.slice(1,6).map(([e,n])=>`<div><span>${emo(e)}</span><small>${fmt(n)}</small></div>`).join("")}</div>`:""}
     ${(D.emoji_them||[]).length?`<div class="kicker r" style="--d:4;margin-top:3cqw;color:var(--ink2)">What they sent you</div>
     <div class="emo-row r" style="--d:5">${D.emoji_them.slice(0,5).map(([e,n])=>`<div><span>${emo(e)}</span><small>${fmt(n)}</small></div>`).join("")}</div>`:""}
-   </div>${foot("Top emoji")}`,"--gx:50%;--gy:5cqh");
+   </div>`,"--gx:50%;--gy:5cqh");
 
   if(tapGiven.length||tapGot.length) add("violet",`<div class="body" style="gap:3.4cqw">
     <div class="kicker r">Tapbacks</div>
@@ -214,14 +212,14 @@ function buildSlides(){
     <p class="p r" style="--d:2">That's out of <b>${fmt(T.tapbacks_sent)}</b> tapbacks you gave, and you got <b>${fmt(T.tapbacks_received)}</b> back.</p>
     ${tapGiven.length?`<div class="kicker r" style="--d:3;color:var(--ink2);margin-top:2cqw">You gave</div>${hbars(tapGiven.slice(0,3),{single:"you",d0:3})}`:""}
     ${tapGot.length?`<div class="kicker r" style="--d:6;color:var(--ink2);margin-top:2cqw">You got</div>${hbars(tapGot.slice(0,3),{single:"them",d0:7})}`:""}
-   </div>${foot("Reactions")}`,"--gx:80%;--gy:-40cqw");
+   </div>`,"--gx:80%;--gy:-40cqw");
 
   if(lor) add("navy",`<div class="body">
     <div class="kicker r">Left on read 👀</div>
     <div class="h r" style="--d:1;font-size:14cqw">Sorry, <em>${esc(first(lor.name))}</em>.</div>
     <p class="p r" style="--d:2">You read their last message and didn't reply, not even with a tapback, for at least a day. It happened <b>${lor.n}</b> time${lor.n===1?"":"s"}.</p>
     <div class="r" style="--d:3;margin-top:1cqw">${rank(D.left_on_read.slice(0,5),r=>`<b>${r.n}</b>×`,{d0:3})}</div>
-   </div>${foot("Left on read")}`,"--gx:85%");
+   </div>`,"--gx:85%");
 
   if(fc.length) add("ember",`<div class="body" style="gap:4.2cqw">
     <div class="kicker r">The Haha Awards 😂</div>
@@ -229,7 +227,7 @@ function buildSlides(){
     ${fc.slice(0,3).map((r,i)=>`<div class="bub r" style="--d:${i+2}"><div class="who"><span>#${i+1} &nbsp;${esc(nm(r.name))} · <b>${fmt(r.n)}</b> hahas</span></div>
       ${r.line?`<div class="msg">${esc(r.line)}<span class="ha">😂</span></div>`:""}</div>`).join("")}
     <p class="p r" style="--d:6">Counted from your haha and 😂 reactions. ${(H.funny_rate||[])[0]?`Best hit rate: <b>${esc(nm(H.funny_rate[0].name))}</b>, with ${H.funny_rate[0].rate.toFixed(1)} hahas per 100 messages.`:""}</p>
-   </div>${foot("Funniest people")}`,"--gx:15%;--gy:-50cqw");
+   </div>`,"--gx:15%;--gy:-50cqw");
 
   if(fa.length) add("plum",`<div class="body">
     <div class="kicker r">The Haha Awards 😂</div>
@@ -237,7 +235,7 @@ function buildSlides(){
     <p class="p r" style="--d:2">These people laughed at your texts the most.</p>
     <div class="r" style="--d:3">${rank(fa,r=>`<b>${fmt(r.n)}</b> hahas`,{d0:3})}</div>
     <p class="p r" style="--d:8">${(H.fans_rate||[])[0]?`Easiest crowd: <b>${esc(nm(H.fans_rate[0].name))}</b>, who laughed at ${H.fans_rate[0].rate.toFixed(1)}% of your messages they saw.`:""}</p>
-   </div>${foot("Biggest fans")}`,"--gx:85%;--gy:80cqh");
+   </div>`,"--gx:85%;--gy:80cqh");
 
   // Your own most-reacted messages, drawn as sent iMessage bubbles with the tapback badge.
   const TT=D.top_texts||{};
@@ -250,7 +248,7 @@ function buildSlides(){
       return `<div class="bub mine r" style="--d:${i*2+2}"><div class="who"><span>${label} · <b>${fmt(t.n)}</b> ${word}${t.n===1?"":"s"}</span></div>
         <div class="msg"><span class="tx">${esc(t.text)}</span><span class="ha">${icon}</span></div>
         <div class="who sub">to ${esc(to)} · ${dateFmt(t.date)}</div></div>`;}).join("")}
-   </div>${foot("Greatest hits")}`,"--gx:20%;--gy:-40cqw");
+   </div>`,"--gx:20%;--gy:-40cqw");
 
   const sumCells=[`<div><div class="lab">Messages</div><div class="big">${fmt(T.messages)}</div></div>`];
   if((D.emoji_me||[]).length) sumCells.push(`<div><div class="lab">Top emoji</div><div class="big" style="letter-spacing:.05em">${D.emoji_me.slice(0,3).map(([e])=>emo(e)).join("")}</div></div>`);
@@ -263,7 +261,7 @@ function buildSlides(){
     <div class="h title r" style="font-size:15cqw">My ${D.year}<br>in texts.</div>
     ${lists.length?`<div class="grid r" style="--d:1">${lists.join("")}</div>`:""}
     <div class="grid r" style="--d:2">${sumCells.join("")}</div>
-   </div>${foot(span)}`,"--gx:90%;--gy:-50cqw");
+   </div>`,"--gx:90%;--gy:-50cqw");
 }
 
 // ------------------------------------------------------------------ layout helpers
