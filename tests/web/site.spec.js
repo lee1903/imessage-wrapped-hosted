@@ -9,9 +9,11 @@ const FX = "tests/.fixtures/";
 function watch(page) {
   const w = { requests: [], csp: [], errors: [] };
   page.context().on("request", (r) => w.requests.push(r.url()));
-  page.on("console", (m) => { if (/Content Security Policy|Content-Security-Policy|Refused to/i.test(m.text())) w.csp.push(m.text()); });
+  // Only real CSP reports. (A missing analytics script logs "Refused to execute… MIME type", which isn't one.)
+  const isCsp = (t) => /Content[- ]Security[- ]Policy/i.test(t);
+  page.on("console", (m) => { if (isCsp(m.text())) w.csp.push(m.text()); });
   page.on("pageerror", (e) => w.errors.push(String(e)));
-  page.on("worker", (wk) => wk.on("console", (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) w.csp.push(m.text()); }));
+  page.on("worker", (wk) => wk.on("console", (m) => { if (isCsp(m.text())) w.csp.push(m.text()); }));
   return w;
 }
 // blob: and data: are in-memory reads (WebKit reads File slices through blob: URLs), not network.
