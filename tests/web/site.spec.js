@@ -85,9 +85,9 @@ test("works offline once ready", async ({ page, context }) => {
   await ready(page);
   await page.waitForLoadState("networkidle");
   await context.setOffline(true);
-  await make(page, { vcf: null });
+  await make(page);
   await expect(page.locator("#result")).toBeVisible();
-  await expect(report(page).locator("#slides")).toContainText("(415) 555-0101"); // no contacts: numbers
+  await expect(report(page).locator("#slides")).toContainText("Alice Example");
   await context.setOffline(false);
 });
 
@@ -159,7 +159,13 @@ test("explains wrong files", async ({ page }) => {
   await expect(page.locator("#error")).toContainText("That's not chat.db");
   await expect(page.locator("#goBtn")).toBeDisabled();
 
-  await make(page, { db: "other.db", vcf: null }); // a SQLite file, but not from Messages
+  // Contacts are required: chat.db alone isn't enough.
+  await page.locator("#pickDb").setInputFiles(FX + "chat.db");
+  await expect(page.locator("#goBtn")).toBeDisabled();
+  await page.locator("#pickVcf").setInputFiles(FX + "contacts.vcf");
+  await expect(page.locator("#goBtn")).toBeEnabled();
+
+  await make(page, { db: "other.db" }); // a SQLite file, but not from Messages
   await expect(page.locator("#error")).toContainText("not the one Messages uses");
   await expect(page.locator("#goBtn")).toBeEnabled();
 

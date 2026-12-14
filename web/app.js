@@ -173,10 +173,11 @@ function setVcf(f) {
   els.vcfName.textContent = `${f.name} · ${size(f.size)}`;
   els.vcfSub.textContent = "Got it. Drop or click again to use a different file.";
   els.slotVcf.dataset.filled = "true";
+  updateGo();
 }
 function updateGo() {
-  els.go.disabled = !state.db || state.busy;
-  els.go.textContent = state.busy ? "Working…" : state.db && !state.ready ? "🎬 Make my Wrapped (getting ready…)" : "🎬 Make my Wrapped";
+  els.go.disabled = !state.db || !state.vcf || state.busy; // both files are required
+  els.go.textContent = state.busy ? "Working…" : state.db && state.vcf && !state.ready ? "🎬 Make my Wrapped (getting ready…)" : "🎬 Make my Wrapped";
 }
 
 els.pickDb.addEventListener("change", () => { if (els.pickDb.files.length) addFiles([...els.pickDb.files]); els.pickDb.value = ""; });
