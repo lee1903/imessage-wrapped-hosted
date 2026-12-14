@@ -35,3 +35,6 @@ playwright-report/
 imessage-wrapped-*.html
 imessage-wrapped-*.zip
 imessage-wrapped-*.png
+
+# Vercel CLI project link
+.vercel/

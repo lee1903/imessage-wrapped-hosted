@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { matches, parseHeaders } from "./headers.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
@@ -15,21 +16,6 @@ const TYPES = {
   ".whl": "application/zip", ".woff2": "font/woff2", ".py": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8",
   ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml",
 };
-
-// _headers: a path pattern line, then indented "Name: value" lines. Supports exact paths and a trailing *.
-function parseHeaders(text) {
-  const rules = [];
-  let cur = null;
-  for (const raw of text.split("\n")) {
-    const line = raw.replace(/\r$/, "");
-    if (!line.trim() || line.trim().startsWith("#")) continue;
-    if (!/^\s/.test(line)) { cur = { pattern: line.trim(), headers: [] }; rules.push(cur); continue; }
-    const i = line.indexOf(":");
-    if (cur && i > 0) cur.headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
-  }
-  return rules;
-}
-const matches = (pattern, path) => pattern.endsWith("*") ? path.startsWith(pattern.slice(0, -1)) : pattern === path;
 
 let rules = [];
 try { rules = parseHeaders(await readFile(join(ROOT, "_headers"), "utf8")); }

@@ -1,4 +1,5 @@
-# Security headers for Cloudflare Pages and Netlify (both read this file).
+# Security headers for Cloudflare Pages and Netlify (both read this file). Vercel reads vercel.json
+# instead, which must hold the same rules: `npm run build` fails if they differ.
 # The Content-Security-Policy here also covers the Web Worker; the <meta> copy in the pages does not.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'

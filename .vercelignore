@@ -1,0 +1,30 @@
+# Never upload anyone's real data when deploying with the Vercel CLI (`vercel` uploads this folder).
+chat.db
+chat.db-shm
+chat.db-wal
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.vcf
+*.abcddb
+ab/
+wrapped_*.json
+wrapped_*.html
+imessage-wrapped-*
+story/
+example.jpg
+
+# Rebuilt on Vercel
+node_modules/
+dist/
+vendor/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+test-results/
+playwright-report/
+tests/.fixtures/
+.DS_Store

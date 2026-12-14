@@ -66,7 +66,8 @@ The same Python code (`imwrapped/`) powers both the website and the command line
 | `imwrapped/render.py` | turns the stats into one self-contained HTML file (`render_html`) |
 | `imwrapped/report/` | the story's HTML, CSS and JavaScript, including the PNG and zip export |
 | `web/` | the site: `index.html`, `app.js` (page logic), `worker.js` (runs Python), `_headers` |
-| `scripts/` | `build.mjs`, `serve.mjs` (local server with production headers), `bench.mjs` |
+| `vercel.json`, `netlify.toml` | hosting config |
+| `scripts/` | `build.mjs`, `serve.mjs` (local server with production headers), `headers.mjs`, `bench.mjs` |
 | `tests/` | Python tests, synthetic fixtures, Playwright browser tests |
 | `wrapped.py`, `render.py`, `export.py` | the command line |
 
@@ -106,7 +107,15 @@ To time a real file: `npm run build && npm run bench -- ~/Desktop/chat.db ~/Desk
 
 ## Deploy
 
-The build output, `dist/`, is static. Use a host that supports custom headers, so the Content Security Policy also covers the Web Worker. A `<meta>` CSP doesn't apply to workers.
+The build output, `dist/`, is static. Use a host that supports custom headers (Vercel, Netlify or Cloudflare Pages), so the Content Security Policy also covers the Web Worker. A `<meta>` CSP doesn't apply to workers.
+
+**Vercel:** [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Flee1903%2Fimessage-wrapped-hosted)
+Import the repo, and `vercel.json` sets the build (`npm run build` into `dist/`) and the headers. No settings to change. From the command line:
+```
+npx vercel          # preview deployment
+npx vercel --prod   # production
+```
+Vercel doesn't read `_headers`, so `vercel.json` has its own copy of the headers. `npm run build` fails if the two don't match. `.vercelignore` keeps any `chat.db`, contacts or reports in your folder from being uploaded by the CLI.
 
 **Netlify:** [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/lee1903/imessage-wrapped-hosted)
 `netlify.toml` sets everything up, and Netlify reads `dist/_headers`.
@@ -118,7 +127,7 @@ The build output, `dist/`, is static. Use a host that supports custom headers, s
 
 Cloudflare reads `dist/_headers`.
 
-**GitHub Pages** can't send custom headers, so only the `<meta>` CSP applies. That copy protects the page and the report, but not the Web Worker that runs Python. The site works, but use Netlify or Cloudflare Pages if you want the full policy.
+**GitHub Pages** can't send custom headers, so only the `<meta>` CSP applies. That copy protects the page and the report, but not the Web Worker that runs Python. The site works, but use Vercel, Netlify or Cloudflare Pages if you want the full policy.
 
 ## Command line
 

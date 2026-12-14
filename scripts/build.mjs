@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkVercel, parseHeaders } from "./headers.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
@@ -30,7 +31,9 @@ async function main() {
   await rm(DIST, { recursive: true, force: true });
   await mkdir(DIST, { recursive: true });
 
-  // 1. The web app
+  // 1. The web app. Vercel doesn't read _headers, so vercel.json carries a copy: make sure it matches.
+  checkVercel(parseHeaders(await readFile(join(ROOT, "web", "_headers"), "utf8")),
+    JSON.parse(await readFile(join(ROOT, "vercel.json"), "utf8")));
   await cp(join(ROOT, "web"), DIST, { recursive: true });
 
   // 2. The Python package, plus the files render_html inlines into the downloadable report
