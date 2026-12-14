@@ -8,14 +8,14 @@ are kept in story/flat/.
 Usage: python3 export.py [wrapped_2026.html] [--slides 1,3,8] [--card 0.84] [--blur 60]
 Needs Google Chrome in /Applications and Pillow (pip install pillow).
 """
-import argparse, os, re, subprocess, sys, tempfile
+import argparse, glob, os, re, subprocess, sys, tempfile
 from PIL import Image, ImageEnhance, ImageFilter
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 W, H = 1080, 1920
 
 ap = argparse.ArgumentParser()
-ap.add_argument("html", nargs="?", default="wrapped_2026.html")
+ap.add_argument("html", nargs="?", default=None, help="report HTML (default: newest wrapped_*.html)")
 ap.add_argument("--slides", help="comma-separated slide numbers (default: all)")
 ap.add_argument("--out", default="story")
 ap.add_argument("--card", type=float, default=0.84, help="card width as a share of the story width")
@@ -49,9 +49,10 @@ def compose(flat_path, out_path):
     bg.save(out_path, optimize=True)
 
 
-html = os.path.abspath(args.html)
-src = open(html, encoding="utf-8").read()
-count = len(re.findall(r'^add\("', src, re.M))
+html = os.path.abspath(args.html or max(glob.glob("wrapped_*.html"), key=os.path.getmtime))
+dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=1500", "--dump-dom",
+                      f"file://{html}?export=1"], capture_output=True, text=True, check=True).stdout
+count = int(re.search(r'data-slides="(\d+)"', dom).group(1))
 wanted = [int(x) for x in args.slides.split(",")] if args.slides else range(1, count + 1)
 flat_dir = os.path.join(args.out, "flat")
 os.makedirs(flat_dir, exist_ok=True)

@@ -21,3 +21,17 @@ example.jpg
 .DS_Store
 __pycache__/
 *.pyc
+
+# build and test output
+node_modules/
+dist/
+vendor/
+tests/.fixtures/
+test-results/
+playwright-report/
+.venv/
+*.sqlite
+*.sqlite3
+imessage-wrapped-*.html
+imessage-wrapped-*.zip
+imessage-wrapped-*.png

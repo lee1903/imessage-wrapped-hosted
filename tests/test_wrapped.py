@@ -1,0 +1,194 @@
+"""Tests for imwrapped against the synthetic fixture in tests/fixture.py (no real data)."""
+import os
+import re
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(__file__))
+
+import fixture  # noqa: E402
+from imwrapped import WrappedError, build_wrapped, compute_stats  # noqa: E402
+from imwrapped.contacts import parse_vcf  # noqa: E402
+from imwrapped.stats import decode_attributed_body, emojis  # noqa: E402
+
+LA = "America/Los_Angeles"
+
+
+@pytest.fixture(scope="module")
+def fx(tmp_path_factory):
+    d = tmp_path_factory.mktemp("fx")
+    fixture.build(str(d)); fixture.build(str(d), legacy=True)
+    return d
+
+
+@pytest.fixture(scope="module")
+def stats(fx):
+    return compute_stats(str(fx / "chat.db"), str(fx / "contacts.vcf"), year=2026, tz=LA)
+
+
+def names(rows):
+    return [r["name"] for r in rows]
+
+
+# ------------------------------------------------------------------ helpers
+def test_decode_attributed_body_short_and_long():
+    assert decode_attributed_body(fixture.attributed_body("still up")) == "still up"
+    long = "x" * 200 + " \U0001F431"  # > 127 bytes uses the 0x81 two-byte length
+    assert decode_attributed_body(fixture.attributed_body(long)) == long
+    assert decode_attributed_body(None) is None
+    assert decode_attributed_body(b"no string here") is None
+
+
+def test_parse_vcf_unfolds_lines_and_normalizes():
+    keys = parse_vcf(fixture.VCF)
+    assert keys["4155550101"] == "Alice Example"   # folded "item1.TEL" line, +1 prefix stripped
+    assert keys["alice@example.com"] == "Alice Example"  # email lowercased
+    assert keys["4155550102"] == "Bob Sample"      # dotted format
+    assert keys["4155550103"] == "Carol Test"
+
+
+def test_emoji_extraction():
+    assert emojis("hi \U0001F602\U0001F602 and ❤️") == ["\U0001F602", "\U0001F602", "❤"]
+    assert emojis("\U0001F468‍\U0001F469‍\U0001F467") == ["\U0001F468‍\U0001F469‍\U0001F467"]
+    assert emojis("(c) © 2026") == []
+
+
+# ------------------------------------------------------------------ totals and rankings
+def test_totals_exclude_tapbacks_events_stickers_and_android_laughs(stats):
+    T = stats["totals"]
+    assert (T["messages"], T["sent"], T["received"]) == (26, 12, 14)
+    assert T["people"] == 4 and T["groups"] == 2
+
+
+def test_contacts_merge_phone_and_email(stats):
+    top = stats["top_people"][0]
+    assert top == {"name": "Alice Example", "sent": 6, "received": 6}
+    assert names(stats["top_people"]) == ["Alice Example", "Bob Sample", "Carol Test", "4155550104"]
+
+
+def test_group_labels(stats):
+    assert [(g["name"], g["sent"], g["received"]) for g in stats["top_groups"]] == [
+        ("Test Group", 1, 2), ("4155550104, Bob", 1, 1)]
+
+
+def test_without_contacts_falls_back_to_numbers(fx):
+    s = compute_stats(str(fx / "chat.db"), None, year=2026, tz=LA)
+    assert s["contacts_loaded"] is False
+    assert stats_names(s) >= {"4155550101", "alice@example.com", "4155550102"}
+
+
+def stats_names(s):
+    return set(names(s["top_people"]))
+
+
+# ------------------------------------------------------------------ time-based stats
+def test_streak_spans_merged_handles(stats):
+    assert stats["streaks"][0] == {"name": "Alice Example", "days": 6, "from": "2026-01-10", "to": "2026-01-15"}
+
+
+def test_night_owl_uses_local_time(stats, fx):
+    assert stats["night"] == [{"name": "Bob Sample", "n": 2, "share": 40.0}]
+    assert stats["totals"]["my_night_msgs"] == 1
+    utc = compute_stats(str(fx / "chat.db"), str(fx / "contacts.vcf"), year=2026, tz="UTC")
+    assert utc["night"] == []  # 08:00 and 09:30 UTC are not night
+
+
+def test_year_boundaries_follow_time_zone(fx):
+    la = compute_stats(str(fx / "chat.db"), None, year=2026, tz=LA)
+    utc = compute_stats(str(fx / "chat.db"), None, year=2026, tz="UTC")
+    assert la["range_end"] == "2026-12-31"   # Jan 1 2027 07:30 UTC is still 2026 in LA
+    assert utc["range_end"] == "2026-05-06"
+    assert la["totals"]["messages"] == utc["totals"]["messages"] == 26  # one in, one out each way
+
+
+def test_reply_times(stats):
+    R = stats["reply"]
+    assert (R["mine_median_s"], R["theirs_median_s"], R["n_mine"], R["n_theirs"]) == (60, 360, 8, 1)
+
+
+def test_left_on_read(stats):
+    assert stats["left_on_read"] == [{"name": "Bob Sample", "n": 1, "rate": 50.0}]
+
+
+# ------------------------------------------------------------------ emoji and tapbacks
+def test_emoji(stats):
+    assert dict(stats["emoji_them"])["\U0001F602"] == 2
+    assert sorted(e for e, _ in stats["emoji_me"]) == sorted(["\U0001F602", "\U0001F525", "\U0001F431", "\U0001F44B"])
+
+
+def test_tapbacks(stats):
+    assert dict(stats["tap_me"]) == {"\U0001F602 Haha": 4, "❤️ Love": 1}
+    assert dict(stats["tap_them"]) == {"\U0001F602 Haha": 3, "\U0001F602": 1, "\U0001F525": 1}
+    assert (stats["totals"]["tapbacks_sent"], stats["totals"]["tapbacks_received"]) == (5, 5)
+
+
+# ------------------------------------------------------------------ Haha awards
+def test_funniest_counts_my_hahas_including_old_messages(stats):
+    H = stats["haha"]
+    assert [(r["name"], r["n"]) for r in H["funny_count"]] == [("Bob Sample", 3), ("Alice Example", 1)]
+    assert H["funny_count"][0]["line"] == "group joke one"  # the one with the most hahas overall
+    assert H["funny_count"][1]["line"] == "hi day 10"
+
+
+def test_fans_count_emoji_hahas_android_laughs_and_removals(stats):
+    H = stats["haha"]
+    # Carol: 😂 emoji tapback + Android "Laughed at" text. Bob laughed then un-laughed: 0.
+    assert [(r["name"], r["n"]) for r in H["fans_count"]] == [("Carol Test", 2), ("Alice Example", 1)]
+    assert (H["android_laughs"], H["android_credited"], H["edges"], H["unlinked"]) == (1, 1, 7, 0)
+
+
+def test_legacy_schema_without_emoji_column(fx):
+    s = compute_stats(str(fx / "chat-legacy.db"), str(fx / "contacts.vcf"), year=2026, tz=LA)
+    assert s["totals"]["messages"] == 26
+    # without associated_message_emoji, Carol's 😂 reaction can't be recognized; her Android laugh still counts
+    assert [(r["name"], r["n"]) for r in s["haha"]["fans_count"]] == [("Alice Example", 1), ("Carol Test", 1)]
+
+
+# ------------------------------------------------------------------ errors
+@pytest.mark.parametrize("name,code", [("not-sqlite.db", "not_sqlite"), ("other.db", "not_messages_db")])
+def test_wrong_files(fx, name, code):
+    with pytest.raises(WrappedError) as e:
+        compute_stats(str(fx / name))
+    assert e.value.code == code
+
+
+def test_year_without_messages(fx):
+    with pytest.raises(WrappedError) as e:
+        compute_stats(str(fx / "chat.db"), year=2019, tz=LA)
+    assert e.value.code == "no_messages"
+
+
+def test_immutable_read_only_open(fx):
+    s = compute_stats(str(fx / "chat.db"), None, year=2026, tz=LA, immutable=True)
+    assert s["totals"]["messages"] == 26
+
+
+def test_progress_callback(fx):
+    seen = []
+    compute_stats(str(fx / "chat.db"), None, year=2026, tz=LA, progress=lambda *a: seen.append(a))
+    stages = [s[0] for s in seen]
+    assert stages[0] == "contacts" and "reading" in stages and stages[-1] == "crunching"
+    assert seen[stages.index("crunching") - 1][1] == seen[stages.index("crunching") - 1][2]  # reading finished
+
+
+# ------------------------------------------------------------------ the report
+def test_build_wrapped_is_self_contained(fx):
+    html = build_wrapped(str(fx / "chat.db"), str(fx / "contacts.vcf"), year=2026, tz=LA)
+    assert html.startswith("<!DOCTYPE html>")
+    assert "<link" not in html
+    assert not re.search(r"""(?:src|href|action)\s*=\s*["']?\s*(?:https?:)?//""", html, re.I)
+    assert not re.search(r"""url\(\s*["']?\s*(?:https?:)?//""", html, re.I)
+    assert not re.search(r"""(?:fetch|import|importScripts)\(\s*["'`](?:https?:)?//""", html)
+    assert "window.__WRAPPED_DATA__=" in html and "window.__WRAPPED_FONTS__={\"latin\"" in html
+    assert "group joke one" in html  # the haha'd line is included...
+    assert "you never answer" not in html  # ...but other message text is not
+
+
+def test_cli_still_works(fx, tmp_path, monkeypatch):
+    import wrapped
+    monkeypatch.chdir(tmp_path)
+    wrapped.main(["--db", str(fx / "chat.db"), "--contacts", str(fx / "contacts.vcf"), "--year", "2026", "--tz", LA])
+    assert (tmp_path / "wrapped_2026.json").exists() and (tmp_path / "wrapped_2026.html").exists()

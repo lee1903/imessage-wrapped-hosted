@@ -1,0 +1,171 @@
+// End-to-end tests of the website against the synthetic fixture (tests/fixture.py).
+// The key privacy test: once files are chosen, the page makes zero network requests.
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const FX = "tests/.fixtures/";
+
+// Collects every request (page, iframe and worker) and every CSP violation reported to the console.
+function watch(page) {
+  const w = { requests: [], csp: [], errors: [] };
+  page.context().on("request", (r) => w.requests.push(r.url()));
+  page.on("console", (m) => { if (/Content Security Policy|Content-Security-Policy|Refused to/i.test(m.text())) w.csp.push(m.text()); });
+  page.on("pageerror", (e) => w.errors.push(String(e)));
+  page.on("worker", (wk) => wk.on("console", (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) w.csp.push(m.text()); }));
+  return w;
+}
+// blob: and data: are in-memory reads (WebKit reads File slices through blob: URLs), not network.
+const network = (urls) => urls.filter((u) => !/^(blob|data):/.test(u));
+
+async function ready(page) {
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveAttribute("data-state", "ready", { timeout: 60_000 });
+}
+async function make(page, { db = "chat.db", vcf = "contacts.vcf", year = "2026" } = {}) {
+  await page.locator("#pickDb").setInputFiles(FX + db);
+  if (vcf) await page.locator("#pickVcf").setInputFiles(FX + vcf);
+  await page.locator("#year").selectOption(year);
+  await page.locator("#goBtn").click();
+}
+const report = (page) => page.frameLocator("#report");
+
+test("loads under the CSP with no violations or errors", async ({ page }) => {
+  const w = watch(page);
+  await ready(page);
+  await expect(page.locator("h1")).toContainText("Your year");
+  await expect(page.locator("#privacy")).toContainText("How your data stays private");
+  await expect(page.locator('a[href="https://github.com/lee1903/imessage-wrapped-hosted"]').first()).toBeVisible();
+  expect(w.csp).toEqual([]);
+  expect(w.errors).toEqual([]);
+  // Everything comes from this site.
+  for (const u of network(w.requests)) expect(new URL(u).origin).toBe(new URL(page.url()).origin);
+  // The worker's own fetches are observed too, so "zero requests" in the next test means something.
+  const paths = network(w.requests).map((u) => new URL(u).pathname);
+  for (const p of ["/pyodide/pyodide.asm.wasm", "/pyodide/tzdata-2025.3-py2.py3-none-any.whl", "/imwrapped/stats.py",
+                   "/imwrapped/report/report.html", "/imwrapped/fonts/BricolageGrotesque-latin.woff2"])
+    expect(paths).toContain(p);
+});
+
+test("makes the report with zero network requests after files are chosen", async ({ page }) => {
+  const w = watch(page);
+  await ready(page);
+  await page.waitForLoadState("networkidle");
+  const before = w.requests.length;
+  await make(page);
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(report(page).locator(".slide.active")).toBeVisible();
+  await expect(report(page).locator("html")).toHaveAttribute("data-ready", "1");
+  // Move through every slide so all of it renders.
+  const n = Number(await report(page).locator("html").getAttribute("data-slides"));
+  expect(n).toBeGreaterThan(10);
+  for (let i = 1; i < n; i++) await report(page).locator("body").press("ArrowRight");
+  await expect(report(page).locator("#slides")).toContainText("Alice"); // contacts were applied
+  await expect(report(page).locator("#slides")).toContainText("group joke one");
+  expect(network(w.requests.slice(before))).toEqual([]);
+  expect(w.csp).toEqual([]);
+  expect(w.errors).toEqual([]);
+});
+
+test("works offline once ready", async ({ page, context }) => {
+  await ready(page);
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  await make(page, { vcf: null });
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(report(page).locator("#slides")).toContainText("(415) 555-0101"); // no contacts: numbers
+  await context.setOffline(false);
+});
+
+test("downloads a self-contained HTML report", async ({ page }) => {
+  const w = watch(page);
+  await ready(page);
+  await make(page);
+  await expect(page.locator("#result")).toBeVisible();
+  const before = w.requests.length;
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#dlHtml").click()]);
+  expect(dl.suggestedFilename()).toBe("imessage-wrapped-2026.html");
+  const html = readFileSync(await dl.path(), "utf8");
+  expect(html).toContain("window.__WRAPPED_DATA__=");
+  expect(html).toContain("Alice Example");
+  expect(html).not.toMatch(/(src|href)\s*=\s*["']?(https?:)?\/\//i);
+  expect(html).not.toMatch(/<link/i);
+  expect(network(w.requests.slice(before))).toEqual([]);
+});
+
+test("downloads all slides as PNGs in a zip", async ({ page }) => {
+  const w = watch(page);
+  await ready(page);
+  await make(page);
+  await expect(report(page).locator("html")).toHaveAttribute("data-ready", "1");
+  const n = Number(await report(page).locator("html").getAttribute("data-slides"));
+  const before = w.requests.length;
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), page.locator("#dlZip").click()]);
+  expect(dl.suggestedFilename()).toBe("imessage-wrapped-2026-slides.zip");
+  const zip = readFileSync(await dl.path());
+  expect(zip.readUInt32LE(0)).toBe(0x04034b50);
+  // End-of-central-directory record: number of entries.
+  expect(zip.readUInt16LE(zip.length - 22 + 10)).toBe(n);
+  // First entry is a 1080x1920 PNG.
+  const nameLen = zip.readUInt16LE(26), png = zip.subarray(30 + nameLen);
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
+  expect(network(w.requests.slice(before))).toEqual([]);
+  expect(w.csp).toEqual([]);
+});
+
+test("saves the current slide as a PNG", async ({ page }) => {
+  await ready(page);
+  await make(page);
+  await expect(report(page).locator("html")).toHaveAttribute("data-ready", "1");
+  const [dl] = await Promise.all([page.waitForEvent("download"), report(page).locator("#pngBtn").click()]);
+  expect(dl.suggestedFilename()).toBe("imessage-wrapped-01.png");
+  expect(readFileSync(await dl.path()).subarray(1, 4).toString()).toBe("PNG");
+});
+
+test("explains wrong files", async ({ page }) => {
+  await ready(page);
+  await page.locator("#pickDb").setInputFiles(FX + "not-sqlite.db");
+  await expect(page.locator("#error")).toContainText("That's not chat.db");
+  await expect(page.locator("#goBtn")).toBeDisabled();
+
+  await make(page, { db: "other.db", vcf: null }); // a SQLite file, but not from Messages
+  await expect(page.locator("#error")).toContainText("not the one Messages uses");
+  await expect(page.locator("#goBtn")).toBeEnabled();
+
+  await make(page, { year: "2021" });
+  await expect(page.locator("#error")).toContainText("No messages that year");
+  await expect(page.locator("#error")).toContainText("2021");
+
+  await page.locator("#pickDb").setInputFiles({ name: "chat.db-wal", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
+  await expect(page.locator("#error")).toContainText("Pick chat.db instead");
+});
+
+test("supports drag and drop, sorting files by content", async ({ page }) => {
+  await ready(page);
+  const files = [["contacts.vcf", "text/vcard"], ["chat.db", "application/octet-stream"]].map(([n, t]) =>
+    ({ name: n, type: t, b64: readFileSync(FX + n).toString("base64") }));
+  const dt = await page.evaluateHandle((files) => {
+    const dt = new DataTransfer();
+    for (const f of files) dt.items.add(new File([Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0))], f.name, { type: f.type }));
+    return dt;
+  }, files);
+  // Both files dropped on step 1's box: each still lands in the right place.
+  await page.locator("#slotDb").dispatchEvent("drop", { dataTransfer: dt });
+  await expect(page.locator("#slotDb")).toHaveAttribute("data-filled", "true");
+  await expect(page.locator("#slotVcf")).toHaveAttribute("data-filled", "true");
+  await expect(page.locator("#goBtn")).toBeEnabled();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
+  test.skip(({ browserName }) => browserName !== "webkit", "isMobile is WebKit/Chromium-specific; one is enough");
+  test("asks to use a computer", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#phone")).toBeVisible();
+    await expect(page.locator("#phone")).toContainText("Use a computer");
+    await expect(page.locator("#steps")).toBeHidden();
+    await page.locator("#phoneContinue").click();
+    await expect(page.locator("#steps")).toBeVisible();
+  });
+});
