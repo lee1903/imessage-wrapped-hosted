@@ -119,10 +119,11 @@ function buildSlides(){
   const hahaGiven=((D.tap_me||[]).find(([k])=>k.includes("Haha"))||[0,0])[1];
 
   add("violet",`<div class="body">
-    <div class="h r" style="font-size:20cqw;line-height:.86;letter-spacing:-.045em">iMessage<br>Wrapped</div>
-    <div class="mega r" style="--d:1;font-size:15cqw;line-height:1">${D.year}</div>
-    <div class="h r" style="--d:2;font-size:8.5cqw;margin-top:4cqw">Your year in <em>texts</em>.</div>
-    <p class="p r" style="--d:3">${fmt(T.messages)} messages, ${fmt(T.people)} people and ${fmt(T.groups)} group chats. Let's get into it.</p>
+    <div class="r" style="font-size:14cqw;line-height:1;margin-bottom:3cqw" aria-hidden="true">💬</div>
+    <div class="h r" style="--d:1;font-size:17.5cqw;line-height:.86;letter-spacing:-.045em">iMessage<br>Wrapped</div>
+    <div class="mega r" style="--d:2;font-size:13.5cqw;line-height:1">${D.year}</div>
+    <div class="h r" style="--d:3;font-size:8.5cqw;margin-top:4cqw">Your year in <em>texts</em>.</div>
+    <p class="p r" style="--d:4">${fmt(T.messages)} messages, ${fmt(T.people)} people and ${fmt(T.groups)} group chats. Let's get into it.</p>
    </div>`,"--gx:85%;--gy:-25cqw");
 
   add("navy",`<div class="body">

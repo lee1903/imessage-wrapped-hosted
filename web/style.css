@@ -30,7 +30,7 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
   -webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid #ffffff12}
 .top-in{max-width:1024px;height:100%;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{font-family:var(--display);font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink)!important;text-decoration:none!important;display:flex;align-items:center;gap:10px}
-.dot{width:11px;height:11px;border-radius:50%;background:var(--acc);display:inline-block;box-shadow:0 0 14px var(--acc)}
+.brand-emo{font-size:.95em;line-height:1;letter-spacing:0}
 .top nav{display:flex;align-items:center;gap:24px;white-space:nowrap}
 .brand,.btn{white-space:nowrap}
 .top nav a{font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;transition:color .2s}
