@@ -16,7 +16,7 @@ You need a Mac that has your iMessages on it (Messages signed in, synced with iC
 Open **[imessage-wrapped-hosted.vercel.app](https://imessage-wrapped-hosted.vercel.app)** and follow the two steps on the page:
 
 1. **Add your messages file.** Quit Messages (**Cmd+Q**). In Finder, choose **Go › Go to Folder…** (**Shift+Cmd+G**), type `~/Library/Messages` and press Return. Copy `chat.db` to your Desktop, then drag that copy onto the box under step 1.
-2. **Add your contacts (optional).** In Contacts, click **All Contacts**, press **Cmd+A**, choose **File › Export › Export vCard…** and save it to your Desktop. Drag the `.vcf` onto the box under step 2. Skip this and people show up as phone numbers.
+2. **Add your contacts.** In Contacts, click **All Contacts**, press **Cmd+A**, choose **File › Export › Export vCard…** and save it to your Desktop. Drag the `.vcf` onto the box under step 2.
 
 Pick the year and click **Make my Wrapped**. A large history (1.6 GB) takes about 10 seconds in Chrome and about 20 in Safari.
 
@@ -54,13 +54,11 @@ git clone https://github.com/lee1903/imessage-wrapped-hosted.git
 
 Check that the copy is named exactly `chat.db` (not "chat copy.db").
 
-### 3. Export your contacts into the folder (optional)
+### 3. Export your contacts into the folder
 
 1. Open Contacts and click **All Contacts** in the sidebar. (No sidebar? Choose **View › Show Groups**.)
 2. Click any contact, then press **Cmd+A** to select everyone.
 3. Choose **File › Export › Export vCard…**, save it into the project folder, and name it `contacts.vcf`.
-
-Skip this and people show up as phone numbers.
 
 ### 4. Run it
 
