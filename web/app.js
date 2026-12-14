@@ -299,6 +299,25 @@ $(".nav-cta").addEventListener("click", () => {
   document.getElementById(id).scrollIntoView({ behavior: "smooth" });
 });
 
+// "Send link to my Mac" on the phone notice: the share sheet (AirDrop, Messages, Mail…), or copy
+// the link where there isn't one. Only the URL is shared: with text as well, iOS AirDrop sends a note.
+$("#sendLink").addEventListener("click", async () => {
+  const url = location.origin + location.pathname;
+  const note = $("#sendNote");
+  if (navigator.share) {
+    try { await navigator.share({ title: "iMessage Wrapped", url }); return; }
+    catch (e) { if (e.name === "AbortError") return; } // closed the sheet; anything else falls through to copy
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    $("#sendLabel").textContent = "Link copied";
+    note.textContent = "Paste it into a message or email to yourself, then open it on your Mac.";
+    setTimeout(() => { $("#sendLabel").textContent = "Send link to my Mac"; }, 2500);
+  } catch {
+    note.textContent = "Send yourself this link, then open it on your Mac: " + url;
+  }
+});
+
 // ------------------------------------------------------------------ boot
 // Phones can't get at chat.db, so they get the "open this on your Mac" notice and skip loading Python (13 MB).
 if (isPhone()) {

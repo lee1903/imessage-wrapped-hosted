@@ -203,10 +203,31 @@ test.describe("on a phone", () => {
     await expect(page.locator("#phone")).toBeVisible();
     await expect(page.locator("#phone")).toContainText("Open this on your Mac");
     await expect(page.locator("#steps")).toBeHidden();
-    await expect(page.locator("#phone button")).toHaveCount(0);
+    await expect(page.locator("#sendLink")).toBeVisible();
+    await expect(page.locator("#sendLink")).toHaveText("Send link to my Mac");
     await expect(page.locator("#status")).toBeHidden();
     // Python isn't downloaded on phones.
     await page.waitForLoadState("networkidle");
     expect(w.requests.filter((u) => u.includes("/pyodide/"))).toEqual([]);
+  });
+  test("Send link to my Mac opens the share sheet with just the page's link", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { configurable: true, value: async (d) => { window.__shared = d; } });
+    });
+    await page.goto("/#privacy");
+    await page.locator("#sendLink").click();
+    const shared = await page.waitForFunction(() => window.__shared).then((h) => h.jsonValue());
+    expect(shared).toEqual({ title: "iMessage Wrapped", url: new URL("/", page.url()).href });
+  });
+  test("Send link to my Mac copies the link where there's no share sheet", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } });
+    });
+    await page.goto("/");
+    await page.locator("#sendLink").click();
+    await expect(page.locator("#sendLink")).toHaveText("Link copied");
+    await expect(page.locator("#sendNote")).toContainText("open it on your Mac");
+    expect(await page.evaluate(() => window.__copied)).toBe(new URL("/", page.url()).href);
   });
 });

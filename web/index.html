@@ -66,6 +66,13 @@
     <div class="wrap">
       <h2>Open this on your Mac</h2>
       <p>Your messages file lives on your Mac, so open this page on your Mac. Once you've made your Wrapped, you can send the slides to your phone.</p>
+      <!-- Opens the phone's share sheet (AirDrop, Messages, Mail…) with this page's link; where there's
+           no share sheet it copies the link instead. Either way nothing is sent by the page itself. -->
+      <button class="btn send" type="button" id="sendLink">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+        <span id="sendLabel">Send link to my Mac</span>
+      </button>
+      <p class="send-note" id="sendNote" role="status" aria-live="polite"></p>
     </div>
   </section>
 

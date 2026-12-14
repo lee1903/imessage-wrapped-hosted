@@ -94,6 +94,12 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .notice p{font-size:18px;max-width:34em;margin:0 auto 10px}
 .notice.phone .wrap{background:var(--acc);color:var(--acc-ink);border-radius:28px;padding:44px 32px}
 .notice.phone p{font-weight:500}
+.notice.phone .send{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;font-size:18px;padding:16px 28px;
+  background:var(--acc-ink);color:var(--acc);border-color:var(--acc-ink)}
+.notice.phone .send:hover{background:var(--acc-ink);filter:brightness(1.4)}
+.notice.phone .send:focus-visible{outline-color:var(--acc-ink)}
+.notice.phone .send-note{font-size:15px;margin-top:12px;overflow-wrap:anywhere}
+.notice.phone .send-note:empty{display:none}
 .notice.error .wrap{background:var(--panel);border:1px solid var(--bad);border-radius:28px;padding:44px 32px}
 .notice.error h2{color:var(--bad)}
 
@@ -192,5 +198,6 @@ select{font:700 17px var(--sans);color:var(--ink);background:#ffffff10;border:1p
   .statement{padding:48px 24px 60px}
   .foot .wrap{flex-direction:column}
   .notice.phone .wrap,.notice.error .wrap{padding:36px 24px;border-radius:24px}
+  .notice.phone .send{width:100%}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
