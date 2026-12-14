@@ -111,6 +111,7 @@ svg text{fill:var(--ink2);font-family:"Bricolage",system-ui,sans-serif}
 .topbar{position:absolute;top:calc(var(--sat) + 7.4cqw);left:calc(var(--sal) + 5cqw);right:calc(var(--sar) + 5cqw);display:flex;justify-content:flex-end;gap:2cqw;z-index:5}
 .topbar button{all:unset;cursor:pointer;font:600 3cqw "Bricolage",system-ui;padding:1.2cqw 3cqw;border-radius:5cqw;background:rgba(255,255,255,.14);color:#fff;letter-spacing:.04em}
 .light .topbar button{background:rgba(0,0,0,.1);color:#14110d}
+.topbar button[hidden]{display:none}
 .hint{position:absolute;bottom:calc(var(--sab) + 1.6cqw);left:0;right:0;text-align:center;font-size:2.6cqw;color:rgba(255,255,255,.5);z-index:5;pointer-events:none;transition:opacity .4s}
 #tip{position:fixed;pointer-events:none;background:#f6f3ec;color:#14110d;font:500 12px/1.35 "Bricolage",system-ui;padding:7px 10px;border-radius:9px;opacity:0;z-index:20;white-space:pre;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #data{position:fixed;inset:0;background:rgba(5,5,5,.97);z-index:30;overflow:auto;display:none;padding:28px 20px 60px;color:#eee;font-size:14px}

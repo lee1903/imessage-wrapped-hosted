@@ -4,11 +4,14 @@ by Brian Lee
 
 A Spotify Wrapped-style story of your year in iMessage: who you text the most, when you're up at 2am, who makes you laugh, your texts that landed hardest, and who you leave on read. You tap through it like an Instagram story and can save every slide as an image to post.
 
-This is the **website** version. It runs entirely in your browser tab: your messages are never uploaded anywhere. (Prefer running a script on your own Mac? The original command-line version, with a step-by-step guide, is at [lee1903/imessage-wrapped](https://github.com/lee1903/imessage-wrapped).)
+There are two ways to make yours, and in both your messages never leave your computer:
+
+- **[On the website](#make-yours):** drop in two files and it runs inside your browser tab. Easiest.
+- **[On your own Mac](#run-it-on-your-own-mac):** download this project and run one command. No website involved at all, for maximum privacy.
 
 ## Make yours
 
-You need a Mac that has your iMessages on it (Messages signed in, synced with iCloud) and a recent desktop browser: Chrome, Safari 16 or later, Firefox or Edge. It takes about two minutes. On a phone, the site asks you to switch to a computer, because your messages file lives on your Mac.
+You need a Mac that has your iMessages on it (Messages signed in, synced with iCloud) and a recent desktop browser: Chrome, Safari 16 or later, Firefox or Edge. It takes about two minutes. On a phone, the site asks you to use your Mac, because that's where your messages file lives.
 
 Open **[imessage-wrapped-hosted.vercel.app](https://imessage-wrapped-hosted.vercel.app)** and follow the two steps on the page:
 
@@ -30,6 +33,70 @@ Your story appears on the page. Click or use the arrow keys to move through it, 
 ## 🎉 You're done!!!!!
 
 ---
+
+## Run it on your own Mac
+
+Rather not use a website at all? Run the same code yourself. It needs only the Python that comes with your Mac: nothing else to install, and nothing goes online.
+
+### 1. Get the code
+
+On this page, click **Code › Download ZIP** and unzip it (you'll get a folder called `imessage-wrapped-hosted-main`). Put it somewhere easy, like Documents. Or, with git:
+
+```
+git clone https://github.com/lee1903/imessage-wrapped-hosted.git
+```
+
+### 2. Copy your messages file (chat.db) into the folder
+
+1. Quit Messages (**Cmd+Q**), so your latest messages are saved into the file.
+2. In Finder, choose **Go › Go to Folder…** (**Shift+Cmd+G**), paste `~/Library/Messages` and press Return.
+3. Hold **Option** and drag `chat.db` into the project folder. Holding Option makes a **copy**; don't move the original, Messages needs it.
+
+Check that the copy is named exactly `chat.db` (not "chat copy.db").
+
+### 3. Export your contacts into the folder (optional)
+
+1. Open Contacts and click **All Contacts** in the sidebar. (No sidebar? Choose **View › Show Groups**.)
+2. Click any contact, then press **Cmd+A** to select everyone.
+3. Choose **File › Export › Export vCard…**, save it into the project folder, and name it `contacts.vcf`.
+
+Skip this and people show up as phone numbers.
+
+### 4. Run it
+
+1. Open Terminal (press **Cmd+Space** and type Terminal).
+2. Type `cd ` (with a space), drag the project folder into the Terminal window, and press Return.
+3. Paste this and press Return:
+   ```
+   python3 wrapped.py
+   ```
+   It takes a few seconds. If it prints `no contacts.vcf found`, the contacts file isn't in the folder or has a different name.
+4. Open your story:
+   ```
+   open wrapped_2026.html
+   ```
+
+> **A pop-up asks you to install "command line developer tools"?** Click Install, let it finish, and run the command again. Your Mac needs this once to run Python.
+
+Tap or use the arrow keys to move through the story. In the top corner:
+
+| Button | What you get |
+|---|---|
+| **All slides** | every slide as a 1080×1920 PNG in a zip, ready for an Instagram story |
+| **Save PNG** | just the slide you're looking at |
+| **Data** | every stat as a table |
+
+`wrapped_2026.html` is a single file that works offline, so you can AirDrop it to your phone too.
+
+**Options:**
+
+| Command | What it does |
+|---|---|
+| `python3 wrapped.py --year 2025` | a different year (writes `wrapped_2025.html`) |
+| `python3 wrapped.py --tz America/New_York` | count days in another time zone |
+| `python3 wrapped.py --db ~/Desktop/chat.db --contacts ~/Desktop/contacts.vcf` | use files from somewhere else |
+
+There's also `export.py`, an older way to make the images from the command line. It needs Google Chrome and `pip3 install pillow`, and takes `--slides 1,2,9`, `--card 0.88` and `--blur 90`. The **All slides** button does the same thing without either.
 
 ## What the stats mean
 
@@ -132,15 +199,3 @@ Vercel doesn't read `_headers`, so `vercel.json` has its own copy of the headers
 Cloudflare reads `dist/_headers`.
 
 **GitHub Pages** can't send custom headers, so only the `<meta>` CSP applies. That copy protects the page and the report, but not the Web Worker that runs Python. The site works, but use Vercel, Netlify or Cloudflare Pages if you want the full policy.
-
-## Command line
-
-The scripts are still here if you'd rather not use a browser. With `chat.db` and `contacts.vcf` in the project folder:
-
-```
-python3 wrapped.py                     # writes wrapped_2026.json and wrapped_2026.html
-python3 wrapped.py --year 2025 --tz America/New_York
-python3 export.py                      # story/01.png … (needs Google Chrome and: pip3 install pillow)
-```
-
-`export.py` also takes `--slides 1,2,9`, `--card 0.88` (bigger card) and `--blur 90`. For a friendly, step-by-step version of these instructions, see [lee1903/imessage-wrapped](https://github.com/lee1903/imessage-wrapped).

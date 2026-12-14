@@ -1,7 +1,7 @@
 // End-to-end tests of the website against the synthetic fixture (tests/fixture.py).
 // The key privacy test: once files are chosen, the page makes zero network requests.
 import { expect, test } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { copyFileSync, readFileSync } from "node:fs";
 
 const FX = "tests/.fixtures/";
 
@@ -70,6 +70,7 @@ test("makes the report with zero network requests after files are chosen", async
   for (let i = 1; i < n; i++) await report(page).locator("body").press("ArrowRight");
   await expect(report(page).locator("#slides")).toContainText("Alice"); // contacts were applied
   await expect(report(page).locator("#slides")).toContainText("group joke one");
+  await expect(report(page).locator("#zipBtn")).toBeHidden(); // the website has its own download buttons
   // In-page links don't navigate, so page analytics has nothing to report.
   const url = page.url();
   await page.locator('nav a[href="#privacy"]').click();
@@ -90,7 +91,7 @@ test("works offline once ready", async ({ page, context }) => {
   await context.setOffline(false);
 });
 
-test("downloads a self-contained HTML report", async ({ page }) => {
+test("downloads a self-contained HTML report", async ({ page }, testInfo) => {
   const w = watch(page);
   await ready(page);
   await make(page);
@@ -104,6 +105,22 @@ test("downloads a self-contained HTML report", async ({ page }) => {
   expect(html).not.toMatch(/(src|href)\s*=\s*["']?(https?:)?\/\//i);
   expect(html).not.toMatch(/<link/i);
   expect(network(w.requests.slice(before))).toEqual([]);
+
+  // Opened on its own (as people do with the download or the command line's report), it has an
+  // "All slides" button that saves the zip with no network at all.
+  const solo = await page.context().newPage();
+  const soloReqs = [];
+  solo.on("request", (r) => { if (!/^(file|data|blob):/.test(r.url())) soloReqs.push(r.url()); });
+  const file = testInfo.outputPath("imessage-wrapped-2026.html"); // downloads are saved without an extension
+  copyFileSync(await dl.path(), file);
+  await solo.goto("file://" + file);
+  await expect(solo.locator("html")).toHaveAttribute("data-ready", "1");
+  await expect(solo.locator("#zipBtn")).toBeVisible();
+  const [zipDl] = await Promise.all([solo.waitForEvent("download", { timeout: 90_000 }), solo.locator("#zipBtn").click()]);
+  expect(zipDl.suggestedFilename()).toBe("imessage-wrapped-2026-slides.zip");
+  const zip = readFileSync(await zipDl.path());
+  expect(zip.readUInt16LE(zip.length - 22 + 10)).toBe(Number(await solo.locator("html").getAttribute("data-slides")));
+  expect(soloReqs).toEqual([]);
 });
 
 test("downloads all slides as PNGs in a zip", async ({ page }) => {

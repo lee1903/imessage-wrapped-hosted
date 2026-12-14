@@ -353,6 +353,13 @@ $("#pngBtn").onclick=async e=>{e.stopPropagation();const b=e.currentTarget;b.dis
   try{ download(await slidePNG(cur), `imessage-wrapped-${String(cur+1).padStart(2,"0")}.png`); }
   catch(err){ alert("Sorry, this slide couldn't be saved as an image: "+err.message); }
   finally{ b.disabled=false; b.textContent=t; }};
+// "All slides" (a zip of every slide as a PNG) only when the report is opened on its own, e.g. the
+// command line's wrapped_2026.html. Inside the website, the page has its own download buttons.
+if(window.parent===window){ const zb=$("#zipBtn"); zb.hidden=false;
+  zb.onclick=async e=>{e.stopPropagation();if(!S.length)return;const b=e.currentTarget;b.disabled=true;const t=b.textContent;
+    try{ download(await slidesZip((i,n)=>{b.textContent=i<n?`Slide ${i+1}/${n}…`:"Zipping…";}), `imessage-wrapped-${D.year}-slides.zip`); }
+    catch(err){ alert("Sorry, the slides couldn't be saved as images: "+err.message); }
+    finally{ b.disabled=false; b.textContent=t; }}; }
 
 // ------------------------------------------------------------------ PNG export
 // Each slide is drawn by the browser itself: the slide's HTML and CSS go inside an SVG
