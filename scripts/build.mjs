@@ -36,6 +36,16 @@ async function main() {
     JSON.parse(await readFile(join(ROOT, "vercel.json"), "utf8")));
   await cp(join(ROOT, "web"), DIST, { recursive: true });
 
+  // Link previews need absolute URLs. Use SITE_URL if set, else the host's own production URL
+  // (Vercel, Netlify, Cloudflare Pages); locally, fall back to relative paths.
+  const site = (process.env.SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL && "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    process.env.URL || process.env.CF_PAGES_URL || "").replace(/\/$/, "");
+  const indexPath = join(DIST, "index.html");
+  let index = (await readFile(indexPath, "utf8")).replaceAll("__SITE_URL__/", site ? site + "/" : "");
+  if (!site) index = index.replace(/\s*<meta property="og:url"[^>]*>/, "");
+  await writeFile(indexPath, index);
+
   // 2. The Python package, plus the files render_html inlines into the downloadable report
   const pkg = join(DIST, "imwrapped");
   const hash = createHash("sha256");
@@ -93,7 +103,8 @@ ${body}<script src="report.js"></script>
   const walk = async (d) => { for (const e of await readdir(d, { withFileTypes: true })) {
     const p = join(d, e.name); if (e.isDirectory()) await walk(p); else total += (await stat(p)).size; } };
   await walk(DIST);
-  console.log(`built dist/ (${(total / 2 ** 20).toFixed(1)} MB, Pyodide ${pyodideVersion}, package ${version}) in ${Date.now() - t0} ms`);
+  console.log(`built dist/ (${(total / 2 ** 20).toFixed(1)} MB, Pyodide ${pyodideVersion}, package ${version}) in ${Date.now() - t0} ms` +
+    (site ? `, previews for ${site}` : ""));
 }
 
 main().catch((e) => { console.error(e.message || e); process.exit(1); });

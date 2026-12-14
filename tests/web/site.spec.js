@@ -36,6 +36,9 @@ test("loads under the CSP with no violations or errors", async ({ page }) => {
   await ready(page);
   await expect(page.locator("h1")).toContainText("Your year");
   await expect(page.locator("#privacy")).toContainText("How your data stays private");
+  // Link preview: the summary slide, with a description.
+  expect(await page.locator('meta[property="og:image"]').getAttribute("content")).toMatch(/img\/sample-summary\.jpg$/);
+  expect(await page.locator('meta[property="og:description"]').getAttribute("content")).toBeTruthy();
   // The three sample slides load (from this site).
   const imgs = page.locator(".showcase img");
   await expect(imgs).toHaveCount(3);
@@ -171,12 +174,16 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
   test.skip(({ browserName }) => browserName !== "webkit", "isMobile is WebKit/Chromium-specific; one is enough");
-  test("asks to use a computer", async ({ page }) => {
+  test("asks to use a Mac", async ({ page }) => {
+    const w = watch(page);
     await page.goto("/");
     await expect(page.locator("#phone")).toBeVisible();
-    await expect(page.locator("#phone")).toContainText("Use a computer");
+    await expect(page.locator("#phone")).toContainText("Use your Mac for this");
     await expect(page.locator("#steps")).toBeHidden();
-    await page.locator("#phoneContinue").click();
-    await expect(page.locator("#steps")).toBeVisible();
+    await expect(page.locator("#phone button")).toHaveCount(0);
+    await expect(page.locator("#status")).toBeHidden();
+    // Python isn't downloaded on phones.
+    await page.waitForLoadState("networkidle");
+    expect(w.requests.filter((u) => u.includes("/pyodide/"))).toEqual([]);
   });
 });

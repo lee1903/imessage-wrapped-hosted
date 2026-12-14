@@ -59,6 +59,9 @@ main{max-width:980px;margin:0 auto;padding:0 24px 40px}
 .notice{border-color:var(--acc)}
 .notice p{margin-bottom:14px;max-width:44em}
 .notice.error{border-color:var(--bad)}
+.notice.phone{background:var(--acc);border-color:var(--acc);color:#14110d}
+.notice.phone h2{color:#14110d}
+.notice.phone p{color:#14110d;font-size:17px;font-weight:500}
 
 .points{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;margin-top:22px}
 .points li{color:var(--muted)}

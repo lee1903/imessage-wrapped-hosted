@@ -11,6 +11,17 @@
 <meta name="theme-color" content="#141127">
 <meta name="description" content="A Spotify Wrapped-style story of your year in iMessages. Runs entirely in your browser: your messages never leave your computer.">
 <title>iMessage Wrapped</title>
+<!-- Link previews (iMessage, Slack, social). __SITE_URL__ is filled in by scripts/build.mjs. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="iMessage Wrapped">
+<meta property="og:title" content="iMessage Wrapped: your year in texts">
+<meta property="og:description" content="See who you text the most, when you're up at 2am, who makes you laugh, and who you leave on read. Your messages never leave your computer.">
+<meta property="og:url" content="__SITE_URL__/">
+<meta property="og:image" content="__SITE_URL__/img/sample-summary.jpg">
+<meta property="og:image:width" content="675">
+<meta property="og:image:height" content="1200">
+<meta property="og:image:alt" content="A sample iMessage Wrapped summary slide: top people, group chats, emoji and longest streak">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -28,7 +39,7 @@
   <section class="hero">
     <h1>Your year<br>in texts <span class="emo-title" aria-hidden="true">💬</span></h1>
     <p class="lede">A Spotify Wrapped-style story of your <span class="js-year">2026</span> in iMessage: who you text the most, when you're up at 2am, who makes you laugh, and who you leave on read.</p>
-    <p class="lede strong">It all happens inside this browser tab. Your messages never leave your computer.</p>
+    <p class="lede strong">Your messages never leave your computer. It all processes locally.</p>
     <div class="hero-actions">
       <a class="btn primary" href="#steps">Get started</a>
       <span class="status" id="status" data-state="loading"><i></i><span id="statusText">Getting ready…</span></span>
@@ -42,10 +53,9 @@
     <img src="img/sample-funniest.jpg" width="675" height="1200" alt="Sample slide: The funniest people you know, with the texts that made you laugh">
   </section>
 
-  <section class="notice" id="phone" hidden>
-    <h2>Use a computer for this one</h2>
+  <section class="notice phone" id="phone" hidden>
+    <h2>Use your Mac for this</h2>
     <p>Your messages file lives on your Mac, so open this page on a Mac in Chrome, Safari or Firefox. Once you've made your Wrapped, you can send the slides to your phone.</p>
-    <button class="btn ghost" id="phoneContinue" type="button">Continue anyway</button>
   </section>
 
   <section class="notice error" id="unsupported" hidden>
@@ -57,7 +67,7 @@
   <section class="panel" id="privacy">
     <h2><span aria-hidden="true">🔒</span> How your data stays private</h2>
     <ul class="points">
-      <li><b><span class="emo" aria-hidden="true">💻</span>Nothing is uploaded.</b> Your files are opened by Python running inside this tab, using WebAssembly. There is no server that receives them: this website is just a folder of static files.</li>
+      <li><b><span class="emo" aria-hidden="true">💻</span>Nothing is uploaded.</b> There is no server that receives them: this website is just a folder of static files. Instead, your browser simply runs a Python script locally, pointed at your messages.</li>
       <li><b><span class="emo" aria-hidden="true">🛡️</span>The browser enforces it.</b> A Content Security Policy only lets this page talk to the site it came from, and the page finishes loading everything it needs before you choose any files. After that it makes no requests at all.</li>
       <li><b><span class="emo" aria-hidden="true">✈️</span>Try it offline.</b> Once the badge above says <i>Ready</i>, turn off Wi-Fi. Everything below still works.</li>
       <li><b><span class="emo" aria-hidden="true">🔍</span>Check the code.</b> It's all <a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">open source on GitHub</a>, and you can run your own copy.</li>

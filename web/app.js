@@ -296,11 +296,14 @@ document.addEventListener("click", (e) => {
 });
 
 // ------------------------------------------------------------------ boot
-const missing = missingFeatures();
-if (missing.length) unsupported("Missing " + missing.join(", "));
-else startWorker();
+// Phones can't get at chat.db, so they get the "use your Mac" notice and skip loading Python (13 MB).
 if (isPhone()) {
   $("#phone").hidden = false;
   $("#steps").hidden = true;
-  $("#phoneContinue").addEventListener("click", () => { $("#phone").hidden = true; $("#steps").hidden = false; });
+  els.status.hidden = true;
+  document.querySelector('.hero a[href="#steps"]').setAttribute("href", "#phone");
+} else {
+  const missing = missingFeatures();
+  if (missing.length) unsupported("Missing " + missing.join(", "));
+  else startWorker();
 }
