@@ -69,7 +69,7 @@ let D=null, S=[], slides=[], bars=[], cur=-1, exportN=null;
 
 // ------------------------------------------------------------------ building blocks
 const legend=`<div class="legend r" style="--d:2"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--them)"></i>Them</span></div>`;
-const foot=(r="")=>`<div class="foot"><span><i class="dot"></i>iMessage Wrapped ${D.year}</span><span>${r}</span></div>`;
+const foot=(r="")=>`<div class="foot"><span>iMessage Wrapped ${D.year}</span><span>${r}</span></div>`;
 function hbars(items,{single=null,start=1,d0=2,big=false}={}){
   const max=Math.max(1,...items.map(d=>single?d.n:d.sent+d.received));
   return `<div class="hb${big?" big":""}">${items.map((d,i)=>{const t=single?d.n:d.sent+d.received;
