@@ -176,7 +176,7 @@ function setVcf(f) {
 }
 function updateGo() {
   els.go.disabled = !state.db || state.busy;
-  els.go.textContent = state.busy ? "Working…" : state.db && !state.ready ? "Make my Wrapped (getting ready…)" : "Make my Wrapped";
+  els.go.textContent = state.busy ? "Working…" : state.db && !state.ready ? "🎬 Make my Wrapped (getting ready…)" : "🎬 Make my Wrapped";
 }
 
 els.pickDb.addEventListener("change", () => { if (els.pickDb.files.length) addFiles([...els.pickDb.files]); els.pickDb.value = ""; });
