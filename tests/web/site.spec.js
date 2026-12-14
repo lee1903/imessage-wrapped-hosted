@@ -61,6 +61,11 @@ test("makes the report with zero network requests after files are chosen", async
   for (let i = 1; i < n; i++) await report(page).locator("body").press("ArrowRight");
   await expect(report(page).locator("#slides")).toContainText("Alice"); // contacts were applied
   await expect(report(page).locator("#slides")).toContainText("group joke one");
+  // In-page links don't navigate, so page analytics has nothing to report.
+  const url = page.url();
+  await page.locator('nav a[href="#privacy"]').click();
+  await page.locator('a[href="#steps"]').click();
+  expect(page.url()).toBe(url);
   expect(network(w.requests.slice(before))).toEqual([]);
   expect(w.csp).toEqual([]);
   expect(w.errors).toEqual([]);

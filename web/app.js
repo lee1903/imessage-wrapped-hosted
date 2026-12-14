@@ -284,6 +284,17 @@ els.again.addEventListener("click", () => {
   $("#steps").scrollIntoView({ behavior: "smooth" });
 });
 
+// In-page links (#steps, #privacy) scroll without changing the URL, so page analytics never sees a
+// "navigation", and nothing is sent after files are chosen.
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  const id = a.getAttribute("href").slice(1);
+  const target = id ? document.getElementById(id) : document.body;
+  if (target) target.scrollIntoView({ behavior: "smooth" });
+});
+
 // ------------------------------------------------------------------ boot
 const missing = missingFeatures();
 if (missing.length) unsupported("Missing " + missing.join(", "));

@@ -53,8 +53,6 @@ Your story appears on the page. Click or use the arrow keys to move through it, 
   ```
   `'wasm-unsafe-eval'` is what WebAssembly needs; Pyodide needs no `'unsafe-eval'`.
 - **Try it offline.** Once the badge at the top says *Ready*, turn off Wi-Fi. It still works.
-- **Nothing is kept.** No accounts, cookies, analytics or storage. Close the tab and it's gone.
-- **Mostly totals come out.** The report contains counts, charts and names. The only message text in it is five lines: the three behind the "Funniest people" award, and your own two most-reacted texts.
 
 ## How it works
 
@@ -119,6 +117,8 @@ npx vercel          # preview deployment
 npx vercel --prod   # production
 ```
 Vercel doesn't read `_headers`, so `vercel.json` has its own copy of the headers. `npm run build` fails if the two don't match. `.vercelignore` keeps any `chat.db`, contacts or reports in your folder from being uploaded by the CLI.
+
+**Visitor counts:** the page loads [Vercel Web Analytics](https://vercel.com/docs/analytics) (`/_vercel/insights/script.js`), which counts page views without cookies. Turn it on in the Vercel project's **Analytics** tab. It sends one request when the page loads, before any files are chosen, and in-page links don't change the URL, so it never sends more. On other hosts the script is missing and nothing happens.
 
 **Netlify:** [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/lee1903/imessage-wrapped-hosted)
 `netlify.toml` sets everything up, and Netlify reads `dist/_headers`.
