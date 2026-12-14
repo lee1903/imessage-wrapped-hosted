@@ -121,8 +121,9 @@ def test_emoji(stats):
 
 def test_tapbacks(stats):
     assert dict(stats["tap_me"]) == {"\U0001F602 Haha": 4, "❤️ Love": 1}
-    assert dict(stats["tap_them"]) == {"\U0001F602 Haha": 3, "\U0001F602": 1, "\U0001F525": 1}
-    assert (stats["totals"]["tapbacks_sent"], stats["totals"]["tapbacks_received"]) == (5, 5)
+    assert dict(stats["tap_them"]) == {"\U0001F602 Haha": 3, "\U0001F602": 1, "\U0001F525": 1,
+                                       "\u2764\ufe0f Love": 3, "\u2764\ufe0f": 1}
+    assert (stats["totals"]["tapbacks_sent"], stats["totals"]["tapbacks_received"]) == (5, 9)
 
 
 # ------------------------------------------------------------------ Haha awards
@@ -145,6 +146,64 @@ def test_legacy_schema_without_emoji_column(fx):
     assert s["totals"]["messages"] == 26
     # without associated_message_emoji, Carol's 😂 reaction can't be recognized; her Android laugh still counts
     assert [(r["name"], r["n"]) for r in s["haha"]["fans_count"]] == [("Alice Example", 1), ("Carol Test", 1)]
+
+
+# ------------------------------------------------------------------ my most-reacted messages
+def test_most_laughed_at_message(stats):
+    # G2: Alice's haha + Carol's 😂 (Bob's haha was taken back) beats C1's one Android "Laughed at"
+    assert stats["top_texts"]["laugh"] == {"text": "my group joke", "n": 2, "date": "2026-04-04",
+                                           "to": "Test Group", "group": True}
+
+
+def test_most_loved_message_breaks_ties_by_earliest(stats):
+    # AR1, B3 and G2 each end with one heart (G2: Bob's ❤️ counts, Alice's love was removed),
+    # so the earliest, AR1 on Jan 11, wins. My own love on Alice's G3 doesn't count.
+    assert stats["top_texts"]["heart"] == {"text": "hey!", "n": 1, "date": "2026-01-11",
+                                           "to": "Alice Example", "group": False}
+
+
+def _copy_db(fx, name):
+    import shutil, sqlite3
+    db = str(fx / name)
+    shutil.copy(fx / "chat.db", db)
+    return db, sqlite3.connect(db)
+
+
+def _add(con, guid, chat, handle, me, date, text=None, atype=0, aguid=None):
+    cur = con.execute("insert into message (guid, text, handle_id, is_from_me, date, associated_message_type,"
+                      " associated_message_guid, item_type) values (?, ?, ?, ?, ?, ?, ?, 0)",
+                      (guid, text, handle, me, date, atype, aguid))
+    con.execute("insert into chat_message_join (chat_id, message_id) values (?, ?)", (chat, cur.lastrowid))
+
+
+def test_android_laugh_counts_toward_most_laughed(fx):
+    # Without the group chat's reactions, C1 (Carol's Android "Laughed at") is my only laughed-at message.
+    db, con = _copy_db(fx, "chat-nogroup.db")
+    con.execute("delete from message where guid in ('R1','R2','R3','R4','R5','R6')")
+    con.commit(); con.close()
+    s = compute_stats(db, str(fx / "contacts.vcf"), year=2026, tz=LA)
+    assert s["top_texts"]["laugh"] == {"text": "my joke about cats", "n": 1, "date": "2026-03-03",
+                                       "to": "Carol Test", "group": False}
+
+
+def test_most_reacted_long_text_is_shortened(fx):
+    db, con = _copy_db(fx, "chat-long.db")
+    _add(con, "LONG", 1, 1, 1, fixture.t(2026, 6, 1), "y" * 400)
+    _add(con, "LH1", 1, 1, 0, fixture.t(2026, 6, 1, 13), atype=2000, aguid="p:0/LONG")
+    _add(con, "LH2", 5, 3, 0, fixture.t(2026, 6, 1, 14), atype=2000, aguid="p:0/LONG")  # different reactor
+    con.commit(); con.close()
+    top = compute_stats(db, None, year=2026, tz=LA)["top_texts"]["heart"]
+    assert top["n"] == 2
+    assert len(top["text"]) == 280 and top["text"].endswith("…")
+
+
+def test_no_reactions_means_no_top_texts(fx):
+    db, con = _copy_db(fx, "chat-noreact.db")
+    con.execute("delete from message where associated_message_type between 2000 and 3999")
+    con.execute("delete from message where text like 'Laughed at%'")
+    con.commit(); con.close()
+    s = compute_stats(db, None, year=2026, tz=LA)
+    assert s["top_texts"] == {"laugh": None, "heart": None}
 
 
 # ------------------------------------------------------------------ errors
@@ -184,6 +243,7 @@ def test_build_wrapped_is_self_contained(fx):
     assert not re.search(r"""(?:fetch|import|importScripts)\(\s*["'`](?:https?:)?//""", html)
     assert "window.__WRAPPED_DATA__=" in html and "window.__WRAPPED_FONTS__={\"latin\"" in html
     assert "group joke one" in html  # the haha'd line is included...
+    assert "my group joke" in html   # ...and your most-reacted messages...
     assert "you never answer" not in html  # ...but other message text is not
 
 

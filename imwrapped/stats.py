@@ -2,7 +2,8 @@
 
 Pure functions, no printing and no file writes, so the same code runs on the
 command line and in the browser (Pyodide). Only aggregates are returned, plus
-the three messages behind the top-3 "Funniest people".
+the three messages behind the top-3 "Funniest people" and two of your own messages (the ones
+with the most laugh and heart reactions).
 """
 import bisect
 import re
@@ -14,6 +15,8 @@ from .contacts import load_contacts, norm_handle
 
 APPLE_EPOCH = 978307200
 HAHA_EMOJI = {"\U0001F602", "\U0001F923"}  # 😂 🤣
+HEART_EMOJI = {"\u2764\ufe0f", "\u2764", "\u2665\ufe0f", "\u2665"}  # ❤️ ♥️ as emoji reactions
+TOP_TEXT_MAX = 280  # longest message text included in the report
 TAPBACK_NAMES = {2000: "❤️ Love", 2001: "\U0001F44D Like", 2002: "\U0001F44E Dislike",
                  2003: "\U0001F602 Haha", 2004: "‼️ Emphasize", 2005: "❓ Question",
                  2006: "Emoji", 2007: "Sticker"}
@@ -417,6 +420,7 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
 
     # Android "Laughed at “…”" texts: credit as a fan if they quote one of my messages in that chat
     android_credited = 0
+    android_on_mine = Counter()  # guid of my message -> matched Android laughs
     for la in android_laughs:
         ms = by_chat.get(la["chat"], [])
         q = la["quoted"].strip().rstrip("…").strip()
@@ -429,6 +433,7 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
         if target is not None:
             if target["me"] and la["who"]:
                 fans[la["who"]] += 1; android_credited += 1
+                android_on_mine[target["guid"]] += 1
         elif not is_group(la["chat"]) and la["who"]:
             fans[la["who"]] += 1; android_credited += 1  # 1:1 and unmatched: assume it was mine
 
@@ -457,6 +462,39 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
     for r in funny_count[:3]:
         r["line"] = best_line(r["name"])
 
+    # ------------------------------------------------------------ my most-reacted messages
+    # Reactions from other people on my messages from this year, net of removals. Ties go to the
+    # earliest message. Messages without text (photos, etc.) can't be shown, so they're skipped.
+    def react_kind(r):
+        base = r["type"] % 1000
+        if is_haha(r):
+            return "laugh"
+        if base == 0 or (base == 6 and r["emoji"] in HEART_EMOJI):
+            return "heart"
+        return None
+
+    net_on_mine = Counter()
+    for r in reactions:
+        kind = react_kind(r)
+        if kind and not r["me"]:
+            net_on_mine[(kind, r["who"], _strip_guid(r["guid"]))] += 1 if r["type"] < 3000 else -1
+    on_mine = Counter()
+    for (kind, _, g), v in net_on_mine.items():
+        if v > 0:
+            on_mine[(kind, g)] += 1
+    for g, n in android_on_mine.items():
+        on_mine[("laugh", g)] += n
+
+    def top_mine(kind):
+        cands = [(n, msg_by_guid[g]) for (k, g), n in on_mine.items()
+                 if k == kind and g in msg_by_guid and msg_by_guid[g]["me"] and msg_by_guid[g]["text"]]
+        if not cands:
+            return None
+        n, m = min(cands, key=lambda c: (-c[0], c[1]["t"]))
+        text = m["text"] if len(m["text"]) <= TOP_TEXT_MAX else m["text"][:TOP_TEXT_MAX - 1].rstrip() + "…"
+        to = chat_label(m["chat"]) if is_group(m["chat"]) else m.get("peer")
+        return {"text": text, "n": n, "date": m["t"].date().isoformat(), "to": to, "group": is_group(m["chat"])}
+
     pair = lambda lst: [{"sent": a, "received": b} for a, b in lst]
     return {
         "year": year,
@@ -475,6 +513,7 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
         "emoji_me": emo_me.most_common(10), "emoji_them": emo_them.most_common(10),
         "tap_me": tap_me.most_common(8), "tap_them": tap_them.most_common(8),
         "left_on_read": lor,
+        "top_texts": {"laugh": top_mine("laugh"), "heart": top_mine("heart")},
         "haha": {"funny_count": funny_count, "funny_rate": funny_rate,
                  "fans_count": fans_count, "fans_rate": fans_rate,
                  "edges": len(haha_edges), "unlinked": unlinked,

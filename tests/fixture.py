@@ -106,6 +106,13 @@ def messages():
     msg("R6", 5, 1, 0, t(2026, 4, 4, 19, 8), "Laughed at “group joke one”", atype=2003, aguid="p:0/G1")
     msg("R7", 5, 0, 1, t(2026, 4, 4, 19, 9), "Loved “ok”", atype=2000, aguid="p:0/G3")
     msg("R8", 5, 1, 0, t(2026, 4, 4, 19, 10), "Reacted \U0001F525 to “my group joke”", atype=2006, aguid="p:0/G2", emoji="\U0001F525")
+    # Hearts on my messages: three with one heart each (the earliest, AR1, wins the tie). On G2,
+    # Bob's ❤️ emoji counts and Alice's love is taken back, so G2 also ends at one.
+    msg("H1", 1, 1, 0, t(2026, 1, 11, 18, 3), "Loved “hey!”", atype=2000, aguid="p:0/AR1")
+    msg("H2", 3, 3, 0, t(2026, 2, 2, 9, 40), "Loved “go to bed”", atype=2000, aguid="p:0/B3")
+    msg("H3", 5, 3, 0, t(2026, 4, 4, 19, 13), "Reacted ❤️ to “my group joke”", atype=2006, aguid="p:0/G2", emoji="\u2764\ufe0f")
+    msg("H4", 5, 1, 0, t(2026, 4, 4, 19, 14), "Loved “my group joke”", atype=2000, aguid="p:0/G2")
+    msg("H5", 5, 1, 0, t(2026, 4, 4, 19, 15), "Removed a heart from “my group joke”", atype=3000, aguid="p:0/G2")
     msg("EV", 5, 0, 1, t(2026, 4, 4, 19, 11), None, itype=1)  # "named the conversation" event: not a message
     msg("ST", 5, 0, 1, t(2026, 4, 4, 19, 12), None, atype=1000, aguid="p:0/G3")  # sticker: not a message
 

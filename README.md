@@ -2,7 +2,7 @@
 
 by Brian Lee
 
-A Spotify Wrapped-style story of your year in iMessage: who you text the most, when you're up at 2am, who makes you laugh, and who you leave on read. You tap through it like an Instagram story and can save every slide as an image to post.
+A Spotify Wrapped-style story of your year in iMessage: who you text the most, when you're up at 2am, who makes you laugh, your texts that landed hardest, and who you leave on read. You tap through it like an Instagram story and can save every slide as an image to post.
 
 This is the **website** version. It runs entirely in your browser tab: your messages are never uploaded anywhere. (Prefer running a script on your own Mac? The original command-line version, with a step-by-step guide, is at [lee1903/imessage-wrapped](https://github.com/lee1903/imessage-wrapped).)
 
@@ -10,7 +10,7 @@ This is the **website** version. It runs entirely in your browser tab: your mess
 
 You need a Mac that has your iMessages on it (Messages signed in, synced with iCloud) and a recent desktop browser: Chrome, Safari 16 or later, Firefox or Edge. It takes about two minutes. On a phone, the site asks you to switch to a computer, because your messages file lives on your Mac.
 
-Open the site and follow the two steps on the page:
+Open **[imessage-wrapped-hosted.vercel.app](https://imessage-wrapped-hosted.vercel.app)** and follow the two steps on the page:
 
 1. **Add your messages file.** Quit Messages (**Cmd+Q**). In Finder, choose **Go › Go to Folder…** (**Shift+Cmd+G**), type `~/Library/Messages` and press Return. Copy `chat.db` to your Desktop, then drag that copy onto the box under step 1.
 2. **Add your contacts (optional).** In Contacts, click **All Contacts**, press **Cmd+A**, choose **File › Export › Export vCard…** and save it to your Desktop. Drag the `.vcf` onto the box under step 2. Skip this and people show up as phone numbers.
@@ -39,6 +39,7 @@ Your story appears on the page. Click or use the arrow keys to move through it, 
 - **Left on read:** you read their last message and sent nothing back, not even a tapback, for at least a day.
 - **Haha awards** count haha tapbacks and 😂/🤣 reactions, minus any you took back, plus "Laughed at…" messages from Android friends. "Funniest" = whose messages you laughed at most. "Biggest fans" = who laughed at yours most. Group chats are included.
 - **Latest-night texter** = most messages sent to you between midnight and 5am.
+- **Greatest hits** = your own text with the most laugh reactions (haha, 😂/🤣, and Android "Laughed at…") and your text with the most heart reactions (❤️ tapbacks and ❤️ emoji reactions). Each person counts once per message, reactions taken back don't count, and ties go to the earliest message. Only texts from that year count, and photos without text are skipped.
 - Days and hours use your computer's time zone. Slides without enough data (say, no group chats) are left out.
 
 ## How your data stays private
@@ -53,7 +54,7 @@ Your story appears on the page. Click or use the arrow keys to move through it, 
   `'wasm-unsafe-eval'` is what WebAssembly needs; Pyodide needs no `'unsafe-eval'`.
 - **Try it offline.** Once the badge at the top says *Ready*, turn off Wi-Fi. It still works.
 - **Nothing is kept.** No accounts, cookies, analytics or storage. Close the tab and it's gone.
-- **Only totals come out.** The report contains counts, charts and names. The only message text in it is the three lines behind the "Funniest people" award.
+- **Mostly totals come out.** The report contains counts, charts and names. The only message text in it is five lines: the three behind the "Funniest people" award, and your own two most-reacted texts.
 
 ## How it works
 
@@ -103,6 +104,8 @@ npm test
   - the error messages and the phone message show.
 - Firefox is tested by hand (Playwright's Firefox doesn't launch on recent macOS versions).
 
+To run the browser tests against a deployed site instead of a local build: `BASE_URL=https://imessage-wrapped-hosted.vercel.app npx playwright test`.
+
 To time a real file: `npm run build && npm run bench -- ~/Desktop/chat.db ~/Desktop/contacts.vcf --browser chromium` (or `webkit`). It reports run time and browser memory.
 
 ## Deploy
@@ -110,7 +113,7 @@ To time a real file: `npm run build && npm run bench -- ~/Desktop/chat.db ~/Desk
 The build output, `dist/`, is static. Use a host that supports custom headers (Vercel, Netlify or Cloudflare Pages), so the Content Security Policy also covers the Web Worker. A `<meta>` CSP doesn't apply to workers.
 
 **Vercel:** [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Flee1903%2Fimessage-wrapped-hosted)
-Import the repo, and `vercel.json` sets the build (`npm run build` into `dist/`) and the headers. No settings to change. From the command line:
+Import the repo, and `vercel.json` sets the build (`npm run build` into `dist/`) and the headers. No settings to change. Once the project is connected to GitHub, every push to `main` deploys. From the command line:
 ```
 npx vercel          # preview deployment
 npx vercel --prod   # production

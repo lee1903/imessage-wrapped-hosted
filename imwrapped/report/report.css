@@ -81,6 +81,13 @@ body{font-family:"Bricolage","Apple Color Emoji","Segoe UI Emoji",system-ui,sans
  position:relative;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.01em;margin-left:1.5cqw}
 .bub .msg .ha{position:absolute;top:-4.2cqw;right:-3cqw;width:8cqw;height:8cqw;border-radius:50%;background:#3a3a3c;display:grid;place-items:center;
  font-size:4.2cqw;border:.8cqw solid var(--bg)}
+/* your own (sent) messages: blue, on the right, tapback badge on the top left */
+.bub.mine{gap:2.4cqw}
+.bub.mine .who{align-self:flex-end;margin:0 3.5cqw 0 0;text-align:right}
+.bub.mine .who.sub{font-size:3cqw;opacity:.8}
+.bub.mine .msg{align-self:flex-end;background:#0a84ff;margin:2cqw 1.5cqw 0 0}
+.bub.mine .msg .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;overflow-wrap:anywhere}
+.bub.mine .msg .ha{right:auto;left:-3cqw;background:#3a3a3c}
 
 /* charts */
 svg{display:block;width:100%;height:auto;overflow:visible}

@@ -239,6 +239,19 @@ function buildSlides(){
     <p class="p r" style="--d:8">${(H.fans_rate||[])[0]?`Easiest crowd: <b>${esc(nm(H.fans_rate[0].name))}</b>, who laughed at ${H.fans_rate[0].rate.toFixed(1)}% of your messages they saw.`:""}</p>
    </div>${foot("Biggest fans")}`,"--gx:85%;--gy:80cqh");
 
+  // Your own most-reacted messages, drawn as sent iMessage bubbles with the tapback badge.
+  const TT=D.top_texts||{};
+  const hits=[["laugh","Most laughs","😂","laugh"],["heart","Most hearts","❤️","heart"]].filter(([k])=>TT[k]&&TT[k].text);
+  if(hits.length) add("night",`<div class="body" style="gap:5cqw">
+    <div class="kicker r">Your greatest hits</div>
+    <div class="h r" style="--d:1">The texts that <em>landed</em>.</div>
+    ${hits.map(([k,label,icon,word],i)=>{const t=TT[k];
+      const to=t.group?t.to.split(", ").map(nm).join(", "):first(t.to);
+      return `<div class="bub mine r" style="--d:${i*2+2}"><div class="who"><span>${label} · <b>${fmt(t.n)}</b> ${word}${t.n===1?"":"s"}</span></div>
+        <div class="msg"><span class="tx">${esc(t.text)}</span><span class="ha">${icon}</span></div>
+        <div class="who sub">to ${esc(to)} · ${dateFmt(t.date)}</div></div>`;}).join("")}
+   </div>${foot("Greatest hits")}`,"--gx:20%;--gy:-40cqw");
+
   const sumCells=[`<div><div class="lab">Messages</div><div class="big">${fmt(T.messages)}</div></div>`];
   if((D.emoji_me||[]).length) sumCells.push(`<div><div class="lab">Top emoji</div><div class="big" style="letter-spacing:.05em">${D.emoji_me.slice(0,3).map(([e])=>emo(e)).join("")}</div></div>`);
   if(st&&st.days>=2) sumCells.push(`<div><div class="lab">Longest streak</div><div class="big">${st.days} days</div><div class="sm">with ${esc(first(st.name))}</div></div>`);
@@ -303,6 +316,8 @@ function buildTables(){
     table("Left on read",["Person","Times","% of their messages"],(D.left_on_read||[]).map(r=>[nm(r.name),r.n,r.rate+"%"])),
     table("Funniest people (by count)",["Person","Hahas","Per 100 of their msgs"],(H.funny_count||[]).map(r=>[nm(r.name),r.n,r.rate])),
     table("Funniest people (by rate, ≥50 msgs)",["Person","Hahas","Per 100 of their msgs"],(H.funny_rate||[]).map(r=>[nm(r.name),r.n,r.rate])),
+    table("Your most-reacted messages",["","Reactions","To","Date","Message"],
+      [["laugh","Most laughs"],["heart","Most hearts"]].filter(([k])=>(D.top_texts||{})[k]).map(([k,l])=>{const t=D.top_texts[k];return [l,t.n,t.group?t.to:nm(t.to),t.date,t.text];})),
     table("Biggest fans (by count)",["Person","Hahas","Per 100 of your msgs they saw"],(H.fans_count||[]).map(r=>[nm(r.name),r.n,r.rate])),
     table("Biggest fans (by rate, ≥50 msgs)",["Person","Hahas","Per 100 of your msgs they saw"],(H.fans_rate||[]).map(r=>[nm(r.name),r.n,r.rate])),
   ].join("")+`<p style="margin-top:24px;color:#888;font-size:12px">Generated ${esc(D.generated)}. Tapbacks are not counted as messages. ${fmt(H.edges)} haha reactions were linked to messages (${fmt(H.unlinked)} couldn't be).</p>`;
