@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#141127">
+<meta name="theme-color" content="#000000">
 <meta name="description" content="A Spotify Wrapped-style story of your year in iMessages. Runs entirely in your browser: your messages never leave your computer.">
 <title>iMessage Wrapped</title>
 <!-- Link previews (iMessage, Slack, social). __SITE_URL__ is filled in by scripts/build.mjs. -->
@@ -31,120 +31,159 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#"><i class="dot"></i>iMessage Wrapped</a>
-  <nav><a href="#privacy">Privacy</a><a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">Source code</a></nav>
+  <div class="top-in">
+    <a class="brand" href="#"><i class="dot"></i>iMessage Wrapped</a>
+    <nav>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">Source code</a>
+      <button class="nav-cta" type="button">Get started</button>
+    </nav>
+  </div>
 </header>
 
 <main>
   <section class="hero">
-    <h1>Your year<br>in texts <span class="emo-title" aria-hidden="true">💬</span></h1>
-    <p class="lede">A Spotify Wrapped-style story of your <span class="js-year">2026</span> in iMessage: who you text the most, when you're up at 2am, who makes you laugh, and who you leave on read.</p>
-    <p class="lede strong">Your messages never leave your computer. It all processes locally.</p>
+    <h1>Your year<br>in <span class="grad">texts</span> <span class="emo-title" aria-hidden="true">💬</span></h1>
+    <p class="lede">A Spotify Wrapped-style story of your <span class="js-year">2026</span> in iMessage. <br class="wide">Made on your Mac. Seen only by you.</p>
     <div class="hero-actions">
       <a class="btn primary" href="#steps">Get started</a>
-      <span class="status" id="status" data-state="loading"><i></i><span id="statusText">Getting ready…</span></span>
+      <a class="more" href="#privacy">How it stays private</a>
+    </div>
+    <span class="status" id="status" data-state="loading"><i></i><span id="statusText">Getting ready…</span></span>
+
+    <!-- Sample slides made from invented data (scripts/preview_data.py, regenerate with `npm run previews`). -->
+    <div class="showcase" aria-label="Sample slides">
+      <img src="img/sample-left-on-read.jpg" width="675" height="1200" alt="Sample slide: Left on read, ranking the people you left on read">
+      <img src="img/sample-summary.jpg" width="675" height="1200" alt="Sample slide: My 2026 in texts, a summary with top people, group chats, emoji and streak">
+      <img src="img/sample-funniest.jpg" width="675" height="1200" alt="Sample slide: The funniest people you know, with the texts that made you laugh">
     </div>
   </section>
 
-  <!-- Sample slides made from invented data (scripts/preview_data.py, regenerate with `npm run previews`). -->
-  <section class="showcase" aria-label="Sample slides">
-    <img src="img/sample-left-on-read.jpg" width="675" height="1200" alt="Sample slide: Left on read, ranking the people you left on read">
-    <img src="img/sample-summary.jpg" width="675" height="1200" alt="Sample slide: My 2026 in texts, a summary with top people, group chats, emoji and streak">
-    <img src="img/sample-funniest.jpg" width="675" height="1200" alt="Sample slide: The funniest people you know, with the texts that made you laugh">
+  <section class="statement">
+    <p class="big reveal">See <span class="hl hl1">who you text the most</span>, <span class="hl hl2">when you’re up at 2am</span>, <span class="hl hl3">who makes you laugh</span>, and <span class="hl hl4">who you leave on read</span>.</p>
   </section>
 
   <section class="notice phone" id="phone" hidden>
-    <h2>Use your Mac for this</h2>
-    <p>Your messages file lives on your Mac, so open this page on a Mac in Chrome, Safari or Firefox. Once you've made your Wrapped, you can send the slides to your phone.</p>
+    <div class="wrap">
+      <h2>Use your Mac for this</h2>
+      <p>Your messages file lives on your Mac, so open this page on a Mac in Chrome, Safari or Firefox. Once you've made your Wrapped, you can send the slides to your phone.</p>
+    </div>
   </section>
 
   <section class="notice error" id="unsupported" hidden>
-    <h2>This browser can't run iMessage Wrapped</h2>
-    <p>It needs a recent desktop version of Chrome, Safari (16 or later), Firefox or Edge. Please update your browser or open this page in one of those.</p>
-    <p class="muted" id="unsupportedDetail"></p>
+    <div class="wrap">
+      <h2>This browser can't run iMessage Wrapped</h2>
+      <p>It needs a recent desktop version of Chrome, Safari (16 or later), Firefox or Edge. Please update your browser or open this page in one of those.</p>
+      <p class="muted" id="unsupportedDetail"></p>
+    </div>
   </section>
 
-  <section class="panel" id="privacy">
-    <h2><span aria-hidden="true">🔒</span> How your data stays private</h2>
-    <ul class="points">
-      <li><b><span class="emo" aria-hidden="true">💻</span>Nothing is uploaded.</b> This is a static website. Your data is never uploaded to the internet. Instead, your browser simply runs a Python script locally, pointed at your messages.</li>
-      <li><b><span class="emo" aria-hidden="true">🛡️</span>The browser enforces it.</b> A Content Security Policy only lets this page talk to the site it came from, and the page finishes loading everything it needs before you choose any files. After that it makes no requests at all.</li>
-      <li><b><span class="emo" aria-hidden="true">✈️</span>Try it offline.</b> Once the badge above says <i>Ready</i>, turn off Wi-Fi. Everything below still works.</li>
-      <li><b><span class="emo" aria-hidden="true">🔍</span>Check the code.</b> It's all <a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">open source on GitHub</a>. Rather not use a website at all? <a href="https://github.com/lee1903/imessage-wrapped-hosted#run-it-on-your-own-mac" rel="noopener noreferrer">Run it on your own Mac</a> with one command.</li>
-    </ul>
+  <section class="section" id="privacy">
+    <div class="wrap">
+      <p class="chip"><span aria-hidden="true">🔒</span> Privacy</p>
+      <h2 class="headline">How your data stays private</h2>
+      <p class="intro">Your messages never leave your computer. It all processes locally.</p>
+      <ul class="tiles">
+        <li class="tile">
+          <span class="ico" aria-hidden="true">💻</span>
+          <h3>Nothing is uploaded.</h3>
+          <p>This is a static website. Your data is never uploaded to the internet. Instead, your browser simply runs a Python script locally, pointed at your messages.</p>
+        </li>
+        <li class="tile">
+          <span class="ico" aria-hidden="true">🛡️</span>
+          <h3>The browser enforces it.</h3>
+          <p>A Content Security Policy only lets this page talk to the site it came from, and the page finishes loading everything it needs before you choose any files. After that it makes no requests at all.</p>
+        </li>
+        <li class="tile">
+          <span class="ico" aria-hidden="true">✈️</span>
+          <h3>Try it offline.</h3>
+          <p>Once the badge above says <i>Ready</i>, turn off Wi-Fi. Everything below still works.</p>
+        </li>
+        <li class="tile">
+          <span class="ico" aria-hidden="true">🔍</span>
+          <h3>Check the code.</h3>
+          <p>It's all <a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">open source on GitHub</a>. Rather not use a website at all? <a href="https://github.com/lee1903/imessage-wrapped-hosted#run-it-on-your-own-mac" rel="noopener noreferrer">Run it on your own Mac</a> with one command.</p>
+        </li>
+      </ul>
+    </div>
   </section>
 
-  <section class="panel" id="steps">
-    <h2><span aria-hidden="true">🎁</span> Make your Wrapped</h2>
-    <p class="muted">You'll need a Mac that has your iMessages on it. It takes about two minutes.</p>
+  <section class="section alt" id="steps">
+    <div class="wrap">
+      <p class="chip"><span aria-hidden="true">🎁</span> Get started</p>
+      <h2 class="headline">Make your Wrapped</h2>
+      <p class="intro">You'll need a Mac that has your iMessages on it. It takes about two minutes.</p>
 
-    <ol class="steps">
-      <li>
-        <h3>Add your messages file</h3>
-        <ol class="sub">
-          <li>Quit Messages (<kbd>⌘</kbd><kbd>Q</kbd>).</li>
-          <li>In Finder, choose <b>Go › Go to Folder…</b> (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd>), type <code>~/Library/Messages</code> and press Return.</li>
-          <li>Copy <code>chat.db</code> to your Desktop: select it, press <kbd>⌘</kbd><kbd>C</kbd>, click the Desktop and press <kbd>⌘</kbd><kbd>V</kbd>.</li>
-          <li>Drag that copy onto the box below.</li>
-        </ol>
-        <label class="drop" id="slotDb" data-filled="false">
-          <input type="file" id="pickDb" accept=".db,application/x-sqlite3,application/vnd.sqlite3">
-          <span class="drop-title" id="dbName">Drop <code>chat.db</code> here</span>
-          <span class="drop-sub" id="dbSub">or click to choose it from your Desktop</span>
-        </label>
-      </li>
-      <li>
-        <h3>Add your contacts</h3>
-        <ol class="sub">
-          <li>Open Contacts and click <b>All Contacts</b>.</li>
-          <li>Select everyone (<kbd>⌘</kbd><kbd>A</kbd>).</li>
-          <li>Choose <b>File › Export › Export vCard…</b> and save it to your Desktop.</li>
-          <li>Drag the <code>.vcf</code> file onto the box below.</li>
-        </ol>
-        <label class="drop" id="slotVcf" data-filled="false">
-          <input type="file" id="pickVcf" accept=".vcf,text/vcard,text/x-vcard">
-          <span class="drop-title" id="vcfName">Drop your contacts <code>.vcf</code> here</span>
-          <span class="drop-sub" id="vcfSub">or click to choose it</span>
-        </label>
-      </li>
-    </ol>
-
-    <div class="go">
-      <label class="year">Year <select id="year"></select></label>
-      <button class="btn primary" id="goBtn" type="button" disabled>🎬 Make my Wrapped</button>
-    </div>
-    <p class="offline-tip"><span aria-hidden="true">✈︎</span> Want proof? Turn off Wi-Fi now. It still works.</p>
-
-    <div class="error-box" id="error" role="alert" hidden>
-      <h3 id="errorTitle">Something went wrong</h3>
-      <p id="errorText"></p>
-    </div>
-
-    <div class="progress" id="progress" hidden aria-live="polite">
-      <ol>
-        <li data-stage="python"><i></i><span>Loading Python</span></li>
-        <li data-stage="reading"><i></i><span>Reading your messages</span><span class="bar"><b id="readBar"></b></span><span class="count" id="readCount"></span></li>
-        <li data-stage="crunching"><i></i><span>Crunching the numbers</span></li>
+      <ol class="steps">
+        <li class="card">
+          <h3>Add your messages file</h3>
+          <ol class="sub">
+            <li>Quit Messages (<kbd>⌘</kbd><kbd>Q</kbd>).</li>
+            <li>In Finder, choose <b>Go › Go to Folder…</b> (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd>), type <code>~/Library/Messages</code> and press Return.</li>
+            <li>Copy <code>chat.db</code> to your Desktop: select it, press <kbd>⌘</kbd><kbd>C</kbd>, click the Desktop and press <kbd>⌘</kbd><kbd>V</kbd>.</li>
+            <li>Drag that copy onto the box below.</li>
+          </ol>
+          <label class="drop" id="slotDb" data-filled="false">
+            <input type="file" id="pickDb" accept=".db,application/x-sqlite3,application/vnd.sqlite3">
+            <span class="drop-title" id="dbName">Drop <code>chat.db</code> here</span>
+            <span class="drop-sub" id="dbSub">or click to choose it from your Desktop</span>
+          </label>
+        </li>
+        <li class="card">
+          <h3>Add your contacts</h3>
+          <ol class="sub">
+            <li>Open Contacts and click <b>All Contacts</b>.</li>
+            <li>Select everyone (<kbd>⌘</kbd><kbd>A</kbd>).</li>
+            <li>Choose <b>File › Export › Export vCard…</b> and save it to your Desktop.</li>
+            <li>Drag the <code>.vcf</code> file onto the box below.</li>
+          </ol>
+          <label class="drop" id="slotVcf" data-filled="false">
+            <input type="file" id="pickVcf" accept=".vcf,text/vcard,text/x-vcard">
+            <span class="drop-title" id="vcfName">Drop your contacts <code>.vcf</code> here</span>
+            <span class="drop-sub" id="vcfSub">or click to choose it</span>
+          </label>
+        </li>
       </ol>
-    </div>
-  </section>
 
-  <section class="panel result" id="result" hidden>
-    <div class="result-head">
-      <h2>Your <span class="js-result-year"></span> Wrapped</h2>
-      <div class="actions">
-        <button class="btn primary" id="dlHtml" type="button">Download HTML</button>
-        <button class="btn" id="dlZip" type="button">Download slides (.zip)</button>
-        <button class="btn ghost" id="again" type="button">Start over</button>
+      <div class="go">
+        <label class="year">Year <select id="year"></select></label>
+        <button class="btn primary large" id="goBtn" type="button" disabled>Make my Wrapped</button>
+      </div>
+      <p class="offline-tip">Want proof? Turn off Wi-Fi now. It still works.</p>
+
+      <div class="error-box" id="error" role="alert" hidden>
+        <h3 id="errorTitle">Something went wrong</h3>
+        <p id="errorText"></p>
+      </div>
+
+      <div class="progress" id="progress" hidden aria-live="polite">
+        <ol>
+          <li data-stage="reading"><i></i><span>Reading your messages</span><span class="bar"><b id="readBar"></b></span><span class="count" id="readCount"></span></li>
+          <li data-stage="crunching"><i></i><span>Crunching the numbers</span></li>
+        </ol>
       </div>
     </div>
-    <p class="muted">Click or use ← → to move through the story. <b>Save PNG</b> saves the slide you're on; <b>Download slides</b> saves them all as 1080×1920 images for your Instagram story. The HTML file works offline and can be opened on your phone.</p>
-    <div class="frame-wrap"><iframe id="report" src="imwrapped/report/report.html" title="Your iMessage Wrapped story" referrerpolicy="no-referrer"></iframe></div>
+  </section>
+
+  <section class="section result" id="result" hidden>
+    <div class="wrap">
+      <h2 class="headline">Your <span class="js-result-year"></span> Wrapped</h2>
+      <p class="intro">Click or use ← → to move through the story. <b>Save PNG</b> saves the slide you're on; <b>Download slides</b> saves them all as 1080×1920 images for your Instagram story. The HTML file works offline and can be opened on your phone.</p>
+      <div class="actions">
+        <button class="btn primary" id="dlHtml" type="button">Download HTML</button>
+        <button class="btn secondary" id="dlZip" type="button">Download slides (.zip)</button>
+        <button class="btn ghost" id="again" type="button">Start over</button>
+      </div>
+      <div class="frame-wrap"><iframe id="report" src="imwrapped/report/report.html" title="Your iMessage Wrapped story" referrerpolicy="no-referrer"></iframe></div>
+    </div>
   </section>
 </main>
 
 <footer class="foot">
-  <p>Runs entirely in your browser. <a href="https://github.com/lee1903/imessage-wrapped-hosted" rel="noopener noreferrer">Source code</a>. Not affiliated with Apple.</p>
+  <div class="wrap">
+    <p>Runs entirely in your browser. Your messages never leave your computer.</p>
+    <p>Created by <a href="https://www.linkedin.com/in/brianlee12/" rel="noopener noreferrer">Brian Lee</a></p>
+  </div>
 </footer>
 </body>
 </html>

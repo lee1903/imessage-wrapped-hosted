@@ -99,7 +99,6 @@ function onWorker(m) {
       state.ready = true;
       readyResolve();
       setStatus("ready", "Ready · works offline");
-      stage("python", "done");
       updateGo();
       break;
     case "progress":
@@ -177,7 +176,7 @@ function setVcf(f) {
 }
 function updateGo() {
   els.go.disabled = !state.db || !state.vcf || state.busy; // both files are required
-  els.go.textContent = state.busy ? "Working…" : state.db && state.vcf && !state.ready ? "🎬 Make my Wrapped (getting ready…)" : "🎬 Make my Wrapped";
+  els.go.textContent = state.busy ? "Working…" : state.db && state.vcf && !state.ready ? "Make my Wrapped (getting ready…)" : "Make my Wrapped";
 }
 
 els.pickDb.addEventListener("change", () => { if (els.pickDb.files.length) addFiles([...els.pickDb.files]); els.pickDb.value = ""; });
@@ -223,8 +222,7 @@ els.go.addEventListener("click", async () => {
   els.progress.hidden = false;
   els.readBar.style.width = "0";
   els.readCount.textContent = "";
-  stage("python", state.ready ? "done" : "active");
-  stage("reading", "");
+  stage("reading", "active"); // spins from the click, including any wait for Python to finish loading
   stage("crunching", "");
   els.progress.scrollIntoView({ block: "nearest", behavior: "smooth" });
   await readyPromise;
@@ -294,6 +292,11 @@ document.addEventListener("click", (e) => {
   const id = a.getAttribute("href").slice(1);
   const target = id ? document.getElementById(id) : document.body;
   if (target) target.scrollIntoView({ behavior: "smooth" });
+});
+// The nav's "Get started" goes where the hero's does (#steps, or #phone on phones).
+$(".nav-cta").addEventListener("click", () => {
+  const id = document.querySelector(".hero a.btn.primary").getAttribute("href").slice(1);
+  document.getElementById(id).scrollIntoView({ behavior: "smooth" });
 });
 
 // ------------------------------------------------------------------ boot
