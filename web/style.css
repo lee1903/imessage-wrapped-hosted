@@ -80,7 +80,7 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 @media (min-width:735px) and (max-width:1000px){.showcase img:nth-child(1){margin-right:-4vw}.showcase img:nth-child(3){margin-left:-4vw}}
 .showcase-dots{display:none}
 /* Phones: a swipeable row, one big slide at a time, with the neighbours peeking in at the edges.
-   It runs edge to edge (out through the hero's side padding) and starts on the first slide. */
+   It runs edge to edge (out through the hero's side padding) and opens on the middle slide (app.js). */
 @media (max-width:734px){
   .showcase{position:relative;justify-content:flex-start;align-items:stretch;gap:14px;max-width:none;margin:44px -24px 0;padding:10px 14vw 20px;
     overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
