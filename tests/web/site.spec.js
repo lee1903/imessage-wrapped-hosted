@@ -238,6 +238,15 @@ test.describe("on a phone", () => {
     await expect.poll(centred).toBe(2);
     await expect.poll(dots).toEqual([false, false, true]);
   });
+  test("sample slides still open on the middle one if the row is reset while the page loads", async ({ page }) => {
+    // Safari sometimes does this on its own: about half of reloads used to land on the first slide.
+    await page.route("**/*.jpg", async (r) => { await new Promise((t) => setTimeout(t, 500)); await r.continue(); });
+    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () =>
+      setTimeout(() => { document.querySelector(".showcase").scrollLeft = 0; }, 50)));
+    await page.goto("/");
+    await expect.poll(() => page.locator(".showcase-dots i").evaluateAll((d) => d.map((x) => x.classList.contains("on"))))
+      .toEqual([false, true, false]);
+  });
   test("Send link to my Mac opens the share sheet with just the page's link", async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "share", { configurable: true, value: async (d) => { window.__shared = d; } });
