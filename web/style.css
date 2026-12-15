@@ -70,27 +70,27 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .showcase{display:flex;justify-content:center;align-items:center;margin:64px auto 0;max-width:1024px;padding-bottom:24px}
 .showcase img{position:relative;display:block;width:min(33.6vw,314px);height:auto;border-radius:clamp(12px,2.4vw,24px);
   box-shadow:0 34px 60px -18px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.08);transition:transform .45s cubic-bezier(.25,.1,.25,1)}
-.showcase img:nth-child(1){transform:rotate(-6deg) translate(4%,6%);z-index:1}
-.showcase img:nth-child(2){transform:scale(1.06);z-index:2}
-.showcase img:nth-child(3){transform:rotate(6deg) translate(-4%,6%);z-index:1}
-.showcase img:nth-child(1):hover{transform:rotate(-8deg) translate(0,3%)}
-.showcase img:nth-child(2):hover{transform:scale(1.09) translateY(-2%)}
-.showcase img:nth-child(3):hover{transform:rotate(8deg) translate(0,3%)}
+.showcase .s-left{order:1;transform:rotate(-6deg) translate(4%,6%);z-index:1}
+.showcase .s-mid{order:2;transform:scale(1.06);z-index:2}  /* first in the page (it leads the phone carousel), middle here */
+.showcase .s-right{order:3;transform:rotate(6deg) translate(-4%,6%);z-index:1}
+.showcase .s-left:hover{transform:rotate(-8deg) translate(0,3%)}
+.showcase .s-mid:hover{transform:scale(1.09) translateY(-2%)}
+.showcase .s-right:hover{transform:rotate(8deg) translate(0,3%)}
 /* Desktop: bigger cards, overlapping just enough to stay on screen in narrower windows. */
 @media (min-width:735px){
   .showcase{max-width:none;margin-inline:max(-24px,(100% - 1100px)/2)} /* up to 1100px wide, out through the hero's side padding */
   .showcase img{width:min(35.28vw,330px)}
-  .showcase img:nth-child(1){margin-right:clamp(-6.2vw,49vw - 511px,0px)}
-  .showcase img:nth-child(3){margin-left:clamp(-6.2vw,49vw - 511px,0px)}
+  .showcase .s-left{margin-right:clamp(-6.2vw,49vw - 511px,0px)}
+  .showcase .s-right{margin-left:clamp(-6.2vw,49vw - 511px,0px)}
 }
 .showcase-dots{display:none}
 /* Phones: a swipeable row, one big slide at a time, with the neighbours peeking in at the edges.
-   It runs edge to edge (out through the hero's side padding) and opens on the middle slide (app.js). */
+   It runs edge to edge (out through the hero's side padding), in page order, starting on the summary slide. */
 @media (max-width:734px){
   .showcase{position:relative;justify-content:flex-start;align-items:stretch;gap:14px;max-width:none;margin:44px -24px 0;padding:10px 14vw 20px;
     overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
   .showcase::-webkit-scrollbar{display:none}
-  .showcase img:nth-child(n),.showcase img:nth-child(n):hover{flex:none;width:72vw;transform:none;margin:0;border-radius:20px;scroll-snap-align:center}
+  .showcase img:nth-child(n),.showcase img:nth-child(n):hover{order:0;flex:none;width:72vw;transform:none;margin:0;border-radius:20px;scroll-snap-align:center}
   .showcase-dots{display:flex;justify-content:center;gap:8px;margin-top:4px}
   .showcase-dots i{width:7px;height:7px;border-radius:4px;background:#ffffff40;transition:width .25s,background .25s}
   .showcase-dots i.on{width:22px;background:var(--acc)}

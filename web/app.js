@@ -299,45 +299,24 @@ $(".nav-cta").addEventListener("click", () => {
   document.getElementById(id).scrollIntoView({ behavior: "smooth" });
 });
 
-// Sample slides: on phones they're a swipeable row (style.css). Open it on the middle slide and
-// keep the dots under it in step. On wider screens the row doesn't scroll and none of this runs.
+// Sample slides: on phones they're a swipeable row (style.css) that starts, like any scrolling row,
+// at its first slide. Keep the dots under it in step. On wider screens the row doesn't scroll.
 {
   const row = $(".showcase"), dots = [...document.querySelectorAll(".showcase-dots i")];
   const imgs = [...row.querySelectorAll("img")];
   const phoneLayout = matchMedia("(max-width:734px)");
-  const centerOn = (img) => { row.scrollLeft = img.offsetLeft - (row.clientWidth - img.offsetWidth) / 2; };
   const update = () => {
     const mid = row.scrollLeft + row.clientWidth / 2;
     const dist = imgs.map((img) => Math.abs(img.offsetLeft + img.offsetWidth / 2 - mid));
     const on = dist.indexOf(Math.min(...dist));
     dots.forEach((d, i) => d.classList.toggle("on", i === on));
   };
-  // Centring once at startup isn't enough: Safari sometimes lays the row out again (or resets its
-  // scroll) after this runs, leaving it on the first slide on about half of page loads. So centre
-  // again whenever the layout may have changed, until the person touches the row themselves.
-  let touched = false;
-  for (const type of ["pointerdown", "touchstart", "wheel", "keydown"]) {
-    row.addEventListener(type, () => { touched = true; }, { passive: true });
-  }
-  const settle = () => {
-    if (touched || !phoneLayout.matches) return;
-    centerOn(imgs[1]);
-    update();
-  };
-  const setUp = () => {
-    if (!phoneLayout.matches) { row.removeAttribute("tabindex"); return; }
-    row.tabIndex = 0; // a scrollable region should be reachable by keyboard
-    settle();
-  };
+  // A scrollable region should be reachable by keyboard; on wider screens there's nothing to scroll.
+  const setUp = () => { if (phoneLayout.matches) row.tabIndex = 0; else row.removeAttribute("tabindex"); };
   let frame = 0;
   row.addEventListener("scroll", () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); }, { passive: true });
   phoneLayout.addEventListener("change", setUp);
   setUp();
-  requestAnimationFrame(() => requestAnimationFrame(settle)); // after the first layout and paint
-  imgs.forEach((img) => { if (!img.complete) img.addEventListener("load", settle, { once: true }); });
-  document.fonts?.ready.then(settle);
-  addEventListener("load", settle, { once: true });
-  new ResizeObserver(settle).observe(row);
 }
 
 // "Send link to my Mac" on the phone notice: the share sheet (AirDrop, Messages, Mail…), or copy

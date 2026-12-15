@@ -200,7 +200,11 @@ test("sample slides are a fanned row on desktop, not a swipeable one", async ({ 
   expect(await row.getAttribute("tabindex")).toBeNull();
   await expect(page.locator(".showcase-dots")).toBeHidden();
   // the outer slides are still tilted
-  expect(await page.locator(".showcase img").first().evaluate((i) => getComputedStyle(i).transform)).not.toBe("none");
+  expect(await page.locator(".showcase .s-left").evaluate((i) => getComputedStyle(i).transform)).not.toBe("none");
+  // the summary slide comes first in the page but sits in the middle
+  const x = await page.locator(".showcase img").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
+  expect(x[1]).toBeLessThan(x[0]);
+  expect(x[0]).toBeLessThan(x[2]);
 });
 
 test.describe("on a phone", () => {
@@ -220,7 +224,7 @@ test.describe("on a phone", () => {
     await page.waitForLoadState("networkidle");
     expect(w.requests.filter((u) => u.includes("/pyodide/"))).toEqual([]);
   });
-  test("sample slides swipe one at a time, starting on the middle one", async ({ page }) => {
+  test("sample slides swipe one at a time, starting on the summary slide", async ({ page }) => {
     await page.goto("/");
     const row = page.locator(".showcase");
     const centred = () => row.evaluate((r) => {
@@ -229,23 +233,15 @@ test.describe("on a phone", () => {
     });
     const dots = () => page.locator(".showcase-dots i").evaluateAll((d) => d.map((x) => x.classList.contains("on")));
     await expect(page.locator(".showcase-dots")).toBeVisible();
-    expect(await centred()).toBe(1);
-    expect(await dots()).toEqual([false, true, false]);
+    expect(await centred()).toBe(0);
+    await expect(page.locator(".showcase img").first()).toHaveAttribute("src", /sample-summary/);
+    expect(await dots()).toEqual([true, false, false]);
     // each slide is most of the screen wide, and the page itself doesn't scroll sideways
     expect(await page.locator(".showcase img").nth(1).evaluate((i) => i.getBoundingClientRect().width / innerWidth)).toBeGreaterThan(0.65);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await row.evaluate((r) => r.scrollBy({ left: 10_000 }));
     await expect.poll(centred).toBe(2);
     await expect.poll(dots).toEqual([false, false, true]);
-  });
-  test("sample slides still open on the middle one if the row is reset while the page loads", async ({ page }) => {
-    // Safari sometimes does this on its own: about half of reloads used to land on the first slide.
-    await page.route("**/*.jpg", async (r) => { await new Promise((t) => setTimeout(t, 500)); await r.continue(); });
-    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () =>
-      setTimeout(() => { document.querySelector(".showcase").scrollLeft = 0; }, 50)));
-    await page.goto("/");
-    await expect.poll(() => page.locator(".showcase-dots i").evaluateAll((d) => d.map((x) => x.classList.contains("on"))))
-      .toEqual([false, true, false]);
   });
   test("Send link to my Mac opens the share sheet with just the page's link", async ({ page }) => {
     await page.addInitScript(() => {
