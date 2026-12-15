@@ -79,9 +79,9 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 /* Desktop: bigger cards, overlapping just enough to stay on screen in narrower windows. */
 @media (min-width:735px){
   .showcase{max-width:none;margin-inline:max(-24px,(100% - 1100px)/2)} /* up to 1100px wide, out through the hero's side padding */
-  .showcase img{width:min(36.96vw,345.4px)}
-  .showcase img:nth-child(1){margin-right:clamp(-8.5vw,49vw - 535px,0px)}
-  .showcase img:nth-child(3){margin-left:clamp(-8.5vw,49vw - 535px,0px)}
+  .showcase img{width:min(35.28vw,330px)}
+  .showcase img:nth-child(1){margin-right:clamp(-6.2vw,49vw - 511px,0px)}
+  .showcase img:nth-child(3){margin-left:clamp(-6.2vw,49vw - 511px,0px)}
 }
 .showcase-dots{display:none}
 /* Phones: a swipeable row, one big slide at a time, with the neighbours peeking in at the edges.
