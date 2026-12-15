@@ -190,8 +190,21 @@ select{font:700 17px var(--sans);color:var(--ink);background:#ffffff10;border:1p
 .frame-wrap{margin-top:44px;border-radius:26px;overflow:hidden;background:#050505;border:1px solid var(--line)}
 .frame-wrap iframe{display:block;width:100%;height:min(88vh,960px);border:0}
 
+/* ---------------------------------------------------------------- FAQ */
+.faq{max-width:760px;margin:52px auto 0;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 6px 0 0;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(225deg);margin-top:5px}
+.faq summary:hover::after{border-color:var(--acc)}
+.faq summary:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+.faq h3{font-family:var(--display);font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.02em}
+.faq p{color:var(--muted);padding:0 44px 26px 0}
+.faq p b{color:var(--ink)}
+
 /* ---------------------------------------------------------------- footer */
-.foot{font-size:13px;color:var(--muted);padding:0 0 40px}
+.foot{font-size:13px;color:var(--muted);background:var(--bg2);padding:0 0 40px}
 .foot .wrap{border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .foot a{color:var(--ink)}
 
