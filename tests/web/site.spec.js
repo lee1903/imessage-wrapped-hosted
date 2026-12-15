@@ -220,7 +220,7 @@ test.describe("on a phone", () => {
     await page.waitForLoadState("networkidle");
     expect(w.requests.filter((u) => u.includes("/pyodide/"))).toEqual([]);
   });
-  test("sample slides swipe one at a time, starting on the middle one", async ({ page }) => {
+  test("sample slides swipe one at a time, starting on the first one", async ({ page }) => {
     await page.goto("/");
     const row = page.locator(".showcase");
     const centred = () => row.evaluate((r) => {
@@ -229,8 +229,8 @@ test.describe("on a phone", () => {
     });
     const dots = () => page.locator(".showcase-dots i").evaluateAll((d) => d.map((x) => x.classList.contains("on")));
     await expect(page.locator(".showcase-dots")).toBeVisible();
-    expect(await centred()).toBe(1);
-    expect(await dots()).toEqual([false, true, false]);
+    expect(await centred()).toBe(0);
+    expect(await dots()).toEqual([true, false, false]);
     // each slide is most of the screen wide, and the page itself doesn't scroll sideways
     expect(await page.locator(".showcase img").nth(1).evaluate((i) => i.getBoundingClientRect().width / innerWidth)).toBeGreaterThan(0.65);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
