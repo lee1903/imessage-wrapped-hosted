@@ -77,7 +77,19 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .showcase img:nth-child(2):hover{transform:scale(1.09) translateY(-2%)}
 .showcase img:nth-child(3):hover{transform:rotate(8deg) translate(0,3%)}
 /* Below ~1000px the three cards would run past the screen edge: tuck the outer ones behind the middle. */
-@media (max-width:1000px){.showcase img:nth-child(1){margin-right:-4vw}.showcase img:nth-child(3){margin-left:-4vw}}
+@media (min-width:735px) and (max-width:1000px){.showcase img:nth-child(1){margin-right:-4vw}.showcase img:nth-child(3){margin-left:-4vw}}
+.showcase-dots{display:none}
+/* Phones: a swipeable row, one big slide at a time, with the neighbours peeking in at the edges.
+   It runs edge to edge (out through the hero's side padding) and opens on the middle slide (app.js). */
+@media (max-width:734px){
+  .showcase{position:relative;justify-content:flex-start;align-items:stretch;gap:14px;max-width:none;margin:44px -24px 0;padding:10px 14vw 20px;
+    overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .showcase::-webkit-scrollbar{display:none}
+  .showcase img:nth-child(n),.showcase img:nth-child(n):hover{flex:none;width:72vw;transform:none;margin:0;border-radius:20px;scroll-snap-align:center}
+  .showcase-dots{display:flex;justify-content:center;gap:8px;margin-top:4px}
+  .showcase-dots i{width:7px;height:7px;border-radius:4px;background:#ffffff40;transition:width .25s,background .25s}
+  .showcase-dots i.on{width:22px;background:var(--acc)}
+}
 
 /* statement */
 .statement{padding:72px 24px 80px}
@@ -193,7 +205,6 @@ select{font:700 17px var(--sans);color:var(--ink);background:#ffffff10;border:1p
   .top nav a{display:none}
   .top nav{gap:16px}
   .brand{font-size:17px}
-  .showcase{margin-top:44px}
   .go{flex-direction:column;gap:16px}.go .btn{width:100%}
   .statement{padding:48px 24px 60px}
   .foot .wrap{flex-direction:column}

@@ -193,6 +193,16 @@ test("supports drag and drop, sorting files by content", async ({ page }) => {
   await expect(page.locator("#goBtn")).toBeEnabled();
 });
 
+test("sample slides are a fanned row on desktop, not a swipeable one", async ({ page }) => {
+  await page.goto("/");
+  const row = page.locator(".showcase");
+  expect(await row.evaluate((r) => r.scrollWidth <= r.clientWidth)).toBe(true);
+  expect(await row.getAttribute("tabindex")).toBeNull();
+  await expect(page.locator(".showcase-dots")).toBeHidden();
+  // the outer slides are still tilted
+  expect(await page.locator(".showcase img").first().evaluate((i) => getComputedStyle(i).transform)).not.toBe("none");
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
@@ -209,6 +219,24 @@ test.describe("on a phone", () => {
     // Python isn't downloaded on phones.
     await page.waitForLoadState("networkidle");
     expect(w.requests.filter((u) => u.includes("/pyodide/"))).toEqual([]);
+  });
+  test("sample slides swipe one at a time, starting on the middle one", async ({ page }) => {
+    await page.goto("/");
+    const row = page.locator(".showcase");
+    const centred = () => row.evaluate((r) => {
+      const mid = r.getBoundingClientRect().left + r.clientWidth / 2;
+      return [...r.querySelectorAll("img")].findIndex((i) => { const b = i.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - mid) < 2; });
+    });
+    const dots = () => page.locator(".showcase-dots i").evaluateAll((d) => d.map((x) => x.classList.contains("on")));
+    await expect(page.locator(".showcase-dots")).toBeVisible();
+    expect(await centred()).toBe(1);
+    expect(await dots()).toEqual([false, true, false]);
+    // each slide is most of the screen wide, and the page itself doesn't scroll sideways
+    expect(await page.locator(".showcase img").nth(1).evaluate((i) => i.getBoundingClientRect().width / innerWidth)).toBeGreaterThan(0.65);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await row.evaluate((r) => r.scrollBy({ left: 10_000 }));
+    await expect.poll(centred).toBe(2);
+    await expect.poll(dots).toEqual([false, false, true]);
   });
   test("Send link to my Mac opens the share sheet with just the page's link", async ({ page }) => {
     await page.addInitScript(() => {

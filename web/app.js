@@ -299,6 +299,32 @@ $(".nav-cta").addEventListener("click", () => {
   document.getElementById(id).scrollIntoView({ behavior: "smooth" });
 });
 
+// Sample slides: on phones they're a swipeable row (style.css). Open it on the middle slide and
+// keep the dots under it in step. On wider screens the row doesn't scroll and none of this runs.
+{
+  const row = $(".showcase"), dots = [...document.querySelectorAll(".showcase-dots i")];
+  const imgs = [...row.querySelectorAll("img")];
+  const phoneLayout = matchMedia("(max-width:734px)");
+  const centerOn = (img) => { row.scrollLeft = img.offsetLeft - (row.clientWidth - img.offsetWidth) / 2; };
+  const update = () => {
+    const mid = row.scrollLeft + row.clientWidth / 2;
+    const dist = imgs.map((img) => Math.abs(img.offsetLeft + img.offsetWidth / 2 - mid));
+    const on = dist.indexOf(Math.min(...dist));
+    dots.forEach((d, i) => d.classList.toggle("on", i === on));
+  };
+  const setUp = () => {
+    if (!phoneLayout.matches) { row.removeAttribute("tabindex"); return; }
+    row.tabIndex = 0; // a scrollable region should be reachable by keyboard
+    centerOn(imgs[1]);
+    update();
+  };
+  let frame = 0;
+  row.addEventListener("scroll", () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); }, { passive: true });
+  phoneLayout.addEventListener("change", setUp);
+  // Widths are known before the images load (width/height attributes), so this lands right away.
+  setUp();
+}
+
 // "Send link to my Mac" on the phone notice: the share sheet (AirDrop, Messages, Mail…), or copy
 // the link where there isn't one. Only the URL is shared: with text as well, iOS AirDrop sends a note.
 $("#sendLink").addEventListener("click", async () => {
