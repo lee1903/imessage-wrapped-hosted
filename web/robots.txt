@@ -1,0 +1,7 @@
+# All crawlers, including search engines and AI assistants (OAI-SearchBot, ChatGPT-User, GPTBot,
+# ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot), are welcome.
+# The Sitemap URL is filled in by scripts/build.mjs.
+User-agent: *
+Allow: /
+
+Sitemap: __SITE_URL__/sitemap.xml

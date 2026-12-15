@@ -1,6 +1,7 @@
 // Builds the static site into dist/. No bundler: it copies files.
 //
-//   dist/index.html, app.js, worker.js, style.css, _headers   from web/
+//   dist/index.html, app.js, worker.js, style.css, _headers,  from web/
+//        robots.txt, sitemap.xml
 //   dist/imwrapped/                                          the Python package (run by Pyodide), the
 //                                                            report page and its fonts
 //   dist/pyodide/                                            self-hosted Pyodide runtime + tzdata wheel
@@ -43,8 +44,19 @@ async function main() {
     process.env.URL || process.env.CF_PAGES_URL || "").replace(/\/$/, "");
   const indexPath = join(DIST, "index.html");
   let index = (await readFile(indexPath, "utf8")).replaceAll("__SITE_URL__/", site ? site + "/" : "");
-  if (!site) index = index.replace(/\s*<meta property="og:url"[^>]*>/, "");
+  if (!site) index = index.replace(/\s*<link rel="canonical"[^>]*>/, "").replace(/\s*<meta property="og:url"[^>]*>/, "");
   await writeFile(indexPath, index);
+
+  // robots.txt and sitemap.xml need absolute URLs too. Without a site URL there's no sitemap.
+  const robotsPath = join(DIST, "robots.txt"), sitemapPath = join(DIST, "sitemap.xml");
+  let robots = await readFile(robotsPath, "utf8");
+  if (site) {
+    await writeFile(robotsPath, robots.replaceAll("__SITE_URL__", site));
+    await writeFile(sitemapPath, (await readFile(sitemapPath, "utf8")).replaceAll("__SITE_URL__", site));
+  } else {
+    await writeFile(robotsPath, robots.replace(/\n*Sitemap:.*\n?/, "\n"));
+    await rm(sitemapPath);
+  }
 
   // 2. The Python package, plus the files render_html inlines into the downloadable report
   const pkg = join(DIST, "imwrapped");
