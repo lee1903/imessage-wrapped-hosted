@@ -490,7 +490,11 @@ function buildTables(){
     table("Funniest people (by count)",["Person","Hahas","Per 100 of their msgs"],(H.funny_count||[]).map(r=>[nm(r.name),r.n,r.rate])),
     table("Funniest people (by rate, ≥50 msgs)",["Person","Hahas","Per 100 of their msgs"],(H.funny_rate||[]).map(r=>[nm(r.name),r.n,r.rate])),
     table("Your most-reacted messages",["","Reactions","To","Date","Message"],
-      [["laugh","Most laughs"],["heart","Most hearts"]].filter(([k])=>(D.top_texts||{})[k]).map(([k,l])=>{const t=D.top_texts[k];return [l,t.n,t.group?t.to:nm(t.to),t.date,t.text];})),
+      [["laugh","Most laughs"],["heart","Most hearts"]].filter(([k])=>(D.top_texts||{})[k]).flatMap(([k,l])=>{
+        const ties=(D.top_text_ties||{})[k]||{rows:[],more:0}; // messages with just as many reactions, earliest first
+        const row=(label,t)=>[label,t.n,t.group?chatName(t.to):nm(t.to),t.date,t.text];
+        return [row(l,D.top_texts[k]),...ties.rows.map(t=>row(l+" (tied)",t)),
+          ...(ties.more?[[`…and ${fmt(ties.more)} more tied`,"","","",""]]:[])];})),
     table("Biggest fans (by count)",["Person","Hahas","Per 100 of your msgs they saw"],(H.fans_count||[]).map(r=>[nm(r.name),r.n,r.rate])),
     table("Biggest fans (by rate, ≥50 msgs)",["Person","Hahas","Per 100 of your msgs they saw"],(H.fans_rate||[]).map(r=>[nm(r.name),r.n,r.rate])),
   ].join("")+`<p style="margin-top:24px;color:#888;font-size:12px">Generated ${esc(D.generated)}. Tapbacks are not counted as messages. ${fmt(H.edges)} haha reactions were linked to messages (${fmt(H.unlinked)} couldn't be).</p>`;

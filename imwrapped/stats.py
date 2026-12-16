@@ -2,8 +2,8 @@
 
 Pure functions, no printing and no file writes, so the same code runs on the
 command line and in the browser (Pyodide). Only aggregates are returned, plus
-the three messages behind the top-3 "Funniest people", two of your own messages (the ones
-with the most laugh and heart reactions) and, for each of your top 5 group chats, the messages
+the three messages behind the top-3 "Funniest people", your own messages with the most laugh
+and heart reactions (with ties, up to TIES_MAX more of each) and, for each of your top 5 group chats, the messages
 behind its top-3 "Funniest people" and its longest message (see groups.py).
 """
 import bisect
@@ -18,6 +18,7 @@ from .groups import group_stats
 APPLE_EPOCH = 978307200
 HAHA_EMOJI = {"\U0001F602", "\U0001F923"}  # 😂 🤣
 HEART_EMOJI = {"\u2764\ufe0f", "\u2764", "\u2665\ufe0f", "\u2665"}  # ❤️ ♥️ as emoji reactions
+TIES_MAX = 10  # most messages tied for most-reacted listed in the data table, per kind
 GROUP_WRAPPEDS = 5  # how many of the top group chats get their own Wrapped
 TOP_TEXT_MAX = 280  # longest message text included in the report
 TAPBACK_NAMES = {2000: "❤️ Love", 2001: "\U0001F44D Like", 2002: "\U0001F44E Dislike",
@@ -473,7 +474,7 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
 
     # ------------------------------------------------------------ my most-reacted messages
     # Reactions from other people on my messages from this year, net of removals. Ties go to the
-    # earliest message. Messages without text (photos, etc.) can't be shown, so they're skipped.
+    # earliest message; the others tied with it are listed in the data table. Messages without text (photos, etc.) can't be shown, so they're skipped.
     def react_kind(r):
         base = r["type"] % 1000
         if is_haha(r):
@@ -495,14 +496,21 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
         on_mine[("laugh", g)] += n
 
     def top_mine(kind):
+        """(the top message or None, the messages tied with it, how many more ties were left out)"""
         cands = [(n, msg_by_guid[g]) for (k, g), n in on_mine.items()
                  if k == kind and g in msg_by_guid and msg_by_guid[g]["me"] and msg_by_guid[g]["text"]]
         if not cands:
-            return None
-        n, m = min(cands, key=lambda c: (-c[0], c[1]["t"]))
+            return None, [], 0
+        most = max(n for n, _ in cands)
+        top, *ties = [reacted_row(n, m) for n, m in sorted(cands, key=lambda c: c[1]["t"]) if n == most]
+        return top, ties[:TIES_MAX], max(0, len(ties) - TIES_MAX)
+
+    def reacted_row(n, m):
         text = m["text"] if len(m["text"]) <= TOP_TEXT_MAX else m["text"][:TOP_TEXT_MAX - 1].rstrip() + "…"
         to = chat_label(m["chat"]) if is_group(m["chat"]) else m.get("peer")
         return {"text": text, "n": n, "date": m["t"].date().isoformat(), "to": to, "group": is_group(m["chat"])}
+
+    tops = {kind: top_mine(kind) for kind in ("laugh", "heart")}
 
     # ------------------------------------------------------------ the top group chats' own Wrappeds
     # My own name, if my contacts have the number or email I send from, so a group's slides can be
@@ -548,7 +556,8 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
         "emoji_me": emo_me.most_common(10), "emoji_them": emo_them.most_common(10),
         "tap_me": tap_me.most_common(8), "tap_them": tap_them.most_common(8),
         "left_on_read": lor,
-        "top_texts": {"laugh": top_mine("laugh"), "heart": top_mine("heart")},
+        "top_texts": {kind: top for kind, (top, _, _) in tops.items()},
+        "top_text_ties": {kind: {"rows": ties, "more": more} for kind, (_, ties, more) in tops.items()},
         "haha": {"funny_count": funny_count, "funny_rate": funny_rate,
                  "fans_count": fans_count, "fans_rate": fans_rate,
                  "edges": len(haha_edges), "unlinked": unlinked,

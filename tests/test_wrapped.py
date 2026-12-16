@@ -162,6 +162,22 @@ def test_most_loved_message_breaks_ties_by_earliest(stats):
                                            "to": "Alice Example", "group": False}
 
 
+def test_tied_messages_are_listed_after_the_top_one(stats, fx):
+    ties = stats["top_text_ties"]
+    assert ties["laugh"] == {"rows": [], "more": 0}  # G2 wins outright
+    assert [(r["n"], r["text"], r["to"]) for r in ties["heart"]["rows"]] == [
+        (1, "go to bed \U0001F525", "Bob Sample"), (1, "my group joke", "Test Group")]
+    assert ties["heart"]["more"] == 0
+    # A long list of ties (say, many messages with one heart each) is cut off, and the rest counted.
+    db, con = _copy_db(fx, "chat-ties.db")
+    for i in range(25):
+        _add(con, f"T{i}", 1, 1, 1, fixture.t(2026, 7, 1, 12, i), f"tie {i}")
+        _add(con, f"TH{i}", 1, 1, 0, fixture.t(2026, 7, 1, 13, i), atype=2000, aguid=f"p:0/T{i}")
+    con.commit(); con.close()
+    heart = compute_stats(db, None, year=2026, tz=LA)["top_text_ties"]["heart"]
+    assert (len(heart["rows"]), heart["more"]) == (10, 17)
+
+
 def _copy_db(fx, name):
     import shutil, sqlite3
     db = str(fx / name)

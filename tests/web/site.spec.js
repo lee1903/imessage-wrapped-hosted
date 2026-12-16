@@ -224,6 +224,7 @@ test("explains wrong files", async ({ page }) => {
   await expect(page.locator("#goBtn")).toBeEnabled();
 
   await make(page, { year: "2021" });
+  await expect(page.locator('#progress [data-stage="crunching"]')).toHaveText("Generating your iMessage Wrapped 2021");
   await expect(page.locator("#error")).toContainText("No messages that year");
   await expect(page.locator("#error")).toContainText("2021");
 

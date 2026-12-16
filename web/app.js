@@ -218,6 +218,7 @@ els.go.addEventListener("click", async () => {
   clearError();
   state.busy = true;
   state.year = els.year.value;
+  $("#progressYear").textContent = state.year;
   updateGo();
   els.result.hidden = true;
   els.progress.hidden = false;
