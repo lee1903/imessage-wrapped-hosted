@@ -153,14 +153,20 @@ async function classify(file) {
 }
 async function addFiles(files) {
   clearError();
+  let ok = true;
   for (const f of files) {
     const kind = await classify(f);
     if (kind === "db") setDb(f);
     else if (kind === "vcf") setVcf(f);
-    else showError(kind);
+    else { showError(kind); ok = false; }
   }
+  // Both files are in: bring the button, and the Wi-Fi line under it, into view.
+  if (ok && state.db && state.vcf && !state.busy) reveal($(".offline-tip"));
 }
 const size = (b) => b > 2 ** 30 ? (b / 2 ** 30).toFixed(1) + " GB" : b > 2 ** 20 ? (b / 2 ** 20).toFixed(0) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+// Scrolls just far enough to show all of el, with the space around it set by its scroll-margin
+// (style.css). Smooth, unless the visitor prefers reduced motion.
+const reveal = (el) => el.scrollIntoView({ block: "nearest" });
 function setDb(f) {
   state.db = f;
   els.dbName.textContent = `${f.name} · ${size(f.size)}`;
@@ -226,7 +232,7 @@ els.go.addEventListener("click", async () => {
   els.readCount.textContent = "";
   stage("reading", "active"); // spins from the click, including any wait for Python to finish loading
   stage("crunching", "");
-  els.progress.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  reveal(els.progress);
   await readyPromise;
   let tz;
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}

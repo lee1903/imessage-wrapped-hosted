@@ -232,6 +232,27 @@ test("explains wrong files", async ({ page }) => {
   await expect(page.locator("#error")).toContainText("Pick chat.db instead");
 });
 
+test("scrolls to the button once both files are in, then past the progress box", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await ready(page);
+  const box = (sel) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, gap: innerHeight - r.bottom }; });
+  await page.locator("#slotDb").evaluate((e) => e.scrollIntoView({ block: "end", behavior: "instant" }));
+  const y = await page.evaluate(() => scrollY);
+  await page.locator("#pickDb").setInputFiles(FX + "chat.db");
+  await expect(page.locator("#slotDb")).toHaveAttribute("data-filled", "true");
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => scrollY)).toBe(y); // one file isn't enough
+  expect((await box("#goBtn")).gap).toBeLessThan(0);
+  await page.locator("#pickVcf").setInputFiles(FX + "contacts.vcf");
+  await expect.poll(async () => Math.round((await box(".offline-tip")).gap)).toBe(40);
+  expect((await box("#goBtn")).top).toBeGreaterThan(52); // clear of the nav bar
+
+  // Keep the worker from answering, so the progress box stays up.
+  await page.evaluate(() => { Worker.prototype.postMessage = () => {}; });
+  await page.locator("#goBtn").evaluate((b) => b.click());
+  await expect.poll(async () => Math.round((await box("#progress")).gap)).toBe(64);
+});
+
 test("supports drag and drop, sorting files by content", async ({ page }) => {
   await ready(page);
   const files = [["contacts.vcf", "text/vcard"], ["chat.db", "application/octet-stream"]].map(([n, t]) =>

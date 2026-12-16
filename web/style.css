@@ -151,7 +151,7 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .go{display:flex;justify-content:center;align-items:center;gap:20px;margin-top:52px;flex-wrap:wrap}
 .year{font-weight:600;color:var(--muted);display:flex;align-items:center;gap:10px}
 select{font:700 17px var(--sans);color:var(--ink);background:#ffffff10;border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}
-.offline-tip{margin-top:16px;font-size:14px;color:var(--muted);text-align:center}
+.offline-tip{scroll-margin:160px 0 40px;margin-top:16px;font-size:14px;color:var(--muted);text-align:center}
 
 /* ---------------------------------------------------------------- buttons */
 .btn{font:700 17px/1.2 var(--sans);border-radius:999px;padding:13px 24px;border:1px solid var(--line);background:#ffffff10;color:var(--ink);cursor:pointer;
@@ -169,7 +169,7 @@ select{font:700 17px var(--sans);color:var(--ink);background:#ffffff10;border:1p
 .error-box{max-width:640px;margin:36px auto 0;border:1px solid var(--bad);background:#ff7a9c14;border-radius:18px;padding:20px 24px}
 .error-box h3{color:var(--bad);font-size:19px;margin-bottom:4px}
 
-.progress{max-width:640px;margin:36px auto 0;border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:20px 24px}
+.progress{scroll-margin:calc(var(--nav) + 24px) 0 64px;max-width:640px;margin:36px auto 0;border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:20px 24px}
 .progress ol{list-style:none;display:grid;gap:12px}
 .progress li{display:flex;align-items:center;gap:12px;color:var(--muted);font-weight:600}
 .progress li i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
