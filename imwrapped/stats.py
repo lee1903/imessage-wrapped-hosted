@@ -2,8 +2,9 @@
 
 Pure functions, no printing and no file writes, so the same code runs on the
 command line and in the browser (Pyodide). Only aggregates are returned, plus
-the three messages behind the top-3 "Funniest people" and two of your own messages (the ones
-with the most laugh and heart reactions).
+the three messages behind the top-3 "Funniest people", two of your own messages (the ones
+with the most laugh and heart reactions) and, for each of your top 5 group chats, the messages
+behind its top-3 "Funniest people" and its longest message (see groups.py).
 """
 import bisect
 import re
@@ -12,10 +13,12 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
 from .contacts import load_contacts, norm_handle
+from .groups import group_stats
 
 APPLE_EPOCH = 978307200
 HAHA_EMOJI = {"\U0001F602", "\U0001F923"}  # 😂 🤣
 HEART_EMOJI = {"\u2764\ufe0f", "\u2764", "\u2665\ufe0f", "\u2665"}  # ❤️ ♥️ as emoji reactions
+GROUP_WRAPPEDS = 5  # how many of the top group chats get their own Wrapped
 TOP_TEXT_MAX = 280  # longest message text included in the report
 TAPBACK_NAMES = {2000: "❤️ Love", 2001: "\U0001F44D Like", 2002: "\U0001F44E Dislike",
                  2003: "\U0001F602 Haha", 2004: "‼️ Emphasize", 2005: "❓ Question",
@@ -198,22 +201,25 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
     cur = db.execute(f"""
       select m.guid, m.text, {opt('attributedBody')}, m.handle_id, m.is_from_me, m.date, {opt('date_read')},
              {opt('associated_message_type')}, {opt('associated_message_guid')}, {opt('associated_message_emoji')},
-             {opt('item_type')}, cmj.chat_id
+             {opt('item_type')}, cmj.chat_id, {opt('destination_caller_id')}
       from message m left join chat_message_join cmj on cmj.message_id = m.ROWID
       where m.date >= ? and m.date < ? order by m.date""", (S, E))
 
     msgs, reactions, android_laughs = [], [], []
     seen_guid = set()
+    my_handles = Counter()  # the numbers and emails I send from
     done = 0
     while True:
         batch = cur.fetchmany(5000)
         if not batch:
             break
-        for (guid, text, ab, hid, me, date, dread, atype, aguid, aemoji, itype, cid) in batch:
+        for (guid, text, ab, hid, me, date, dread, atype, aguid, aemoji, itype, cid, caller) in batch:
             if guid in seen_guid:  # a message can join more than one chat (rare); keep the first
                 continue
             seen_guid.add(guid)
             t = ts(date)
+            if me and caller:
+                my_handles[caller] += 1
             atype = atype or 0
             if 2000 <= atype < 4000:
                 reactions.append(dict(me=me, who=pid(hid), t=t, type=atype, guid=aguid, emoji=aemoji, chat=cid))
@@ -420,6 +426,7 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
 
     # Android "Laughed at “…”" texts: credit as a fan if they quote one of my messages in that chat
     android_credited = 0
+    android_edges = []  # (who laughed, the message, chat), for the group chat Wrappeds
     android_on_mine = Counter()  # guid of my message -> matched Android laughs
     for la in android_laughs:
         ms = by_chat.get(la["chat"], [])
@@ -431,6 +438,8 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
             if m["text"] and q and (m["text"].strip() == q or m["text"].strip().startswith(q[:40])):
                 target = m; break
         if target is not None:
+            if la["who"]:
+                android_edges.append((la["who"], target, la["chat"]))
             if target["me"] and la["who"]:
                 fans[la["who"]] += 1; android_credited += 1
                 android_on_mine[target["guid"]] += 1
@@ -495,10 +504,36 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
         to = chat_label(m["chat"]) if is_group(m["chat"]) else m.get("peer")
         return {"text": text, "n": n, "date": m["t"].date().isoformat(), "to": to, "group": is_group(m["chat"])}
 
+    # ------------------------------------------------------------ the top group chats' own Wrappeds
+    # My own name, if my contacts have the number or email I send from, so a group's slides can be
+    # shared with the group. Otherwise the slides say "You".
+    me_name = next((contacts[k] for k in (norm_handle(h) for h, _ in my_handles.most_common()) if k in contacts), "You")
+    wrapped_groups = {name: ([], [], []) for name, _ in top_groups[:GROUP_WRAPPEDS]}
+    group_of = {cid: wrapped_groups.get(chat_label(cid)) for cid in group_counts}
+    for m in msgs:
+        if group_of.get(m["chat"]):
+            group_of[m["chat"]][0].append(m)
+    haha_chat = {}
+    for r in reactions:
+        if group_of.get(r["chat"]):
+            group_of[r["chat"]][1].append(r)
+            if is_haha(r):
+                haha_chat["ME" if r["me"] else r["who"], _strip_guid(r["guid"])] = r["chat"]
+    for reactor, g in haha_edges:
+        if g in orig and (reactor, g) in haha_chat and reactor:
+            group_of[haha_chat[reactor, g]][2].append((None if reactor == "ME" else reactor, orig[g]))
+    for who, target, cid in android_edges:
+        if group_of.get(cid):
+            group_of[cid][2].append((who, target))
+    generated = now.strftime("%Y-%m-%dT%H:%M")
+    group_wrapped = [group_stats(name, *data, me=me_name, year=year, generated=generated, emojis=emojis,
+                                 median=_median, tap_label=tap_label, reply_max_gap=REPLY_MAX_GAP)
+                     for name, data in wrapped_groups.items()]
+
     pair = lambda lst: [{"sent": a, "received": b} for a, b in lst]
     return {
         "year": year,
-        "generated": now.strftime("%Y-%m-%dT%H:%M"),
+        "generated": generated,
         "range_end": max(m["t"] for m in msgs).date().isoformat(),
         "contacts_loaded": bool(contacts),
         "totals": {"messages": len(msgs), "sent": sent, "received": received,
@@ -518,4 +553,5 @@ def compute_stats(db_path, vcf_path=None, year=None, tz=None, progress=None, imm
                  "fans_count": fans_count, "fans_rate": fans_rate,
                  "edges": len(haha_edges), "unlinked": unlinked,
                  "android_laughs": len(android_laughs), "android_credited": android_credited},
+        "group_wrapped": group_wrapped,
     }

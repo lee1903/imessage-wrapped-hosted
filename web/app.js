@@ -12,9 +12,10 @@ const els = {
   error: $("#error"), errorTitle: $("#errorTitle"), errorText: $("#errorText"),
   progress: $("#progress"), readBar: $("#readBar"), readCount: $("#readCount"),
   result: $("#result"), frame: $("#report"), dlHtml: $("#dlHtml"), dlZip: $("#dlZip"), again: $("#again"),
+  stories: $("#stories"),
 };
 
-const state = { db: null, vcf: null, busy: false, ready: false, html: null, year: null };
+const state = { db: null, vcf: null, busy: false, ready: false, html: null, groupHtmls: [], story: null, year: null }; // story: null = the main one, else a group's index
 
 // ------------------------------------------------------------------ friendly errors
 const ERRORS = {
@@ -241,6 +242,7 @@ const frameReady = new Promise((resolve) => {
 async function showResult(m) {
   state.busy = false;
   state.html = m.html;
+  state.groupHtmls = m.groupHtmls;
   updateGo();
   window.__wrappedTiming = { ms: m.ms, wasmMB: m.wasmMB }; // read by the benchmark script
   await frameReady;
@@ -248,9 +250,31 @@ async function showResult(m) {
   els.result.hidden = false;
   document.querySelector(".js-result-year").textContent = state.year;
   await new Promise(requestAnimationFrame);
-  els.frame.contentWindow.postMessage({ type: "wrapped-data", stats: JSON.parse(m.stats) }, location.origin);
+  const stats = JSON.parse(m.stats);
+  fillStories(stats);
+  els.frame.contentWindow.WrappedReport.onStory = markStory;
+  els.frame.contentWindow.postMessage({ type: "wrapped-data", stats }, location.origin);
   els.result.scrollIntoView({ behavior: "smooth" });
   document.documentElement.dataset.result = "shown";
+}
+
+// The row of stories above the report: your own Wrapped, then your top group chats'. It stays in step
+// with the story open in the report, and the download buttons save that one.
+function fillStories(stats) {
+  const names = stats.group_wrapped.map((g) => els.frame.contentWindow.WrappedReport.chatName(g.name));
+  els.stories.hidden = !names.length;
+  els.stories.querySelector("div").replaceChildren(...[`Your ${stats.year}`, ...names].map((name, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "story-btn"; b.textContent = name;
+    b.addEventListener("click", () => els.frame.contentWindow.WrappedReport.open(i ? i - 1 : null, 0));
+    return b;
+  }));
+}
+function markStory(k) {
+  state.story = k;
+  const buttons = [...els.stories.querySelectorAll("button")];
+  buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === (k === null ? 0 : k + 1))));
+  $("#resultWho").textContent = k === null ? "Your" : buttons[k + 1].textContent;
 }
 
 function download(blob, name) {
@@ -261,16 +285,18 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(u), 60_000);
 }
 els.dlHtml.addEventListener("click", () => {
-  if (state.html) download(new Blob([state.html], { type: "text/html" }), `imessage-wrapped-${state.year}.html`);
+  const html = state.story === null ? state.html : state.groupHtmls[state.story];
+  if (html) download(new Blob([html], { type: "text/html" }), `${els.frame.contentWindow.WrappedReport.fileBase()}-${state.year}.html`);
 });
 els.dlZip.addEventListener("click", async () => {
   const rep = els.frame.contentWindow.WrappedReport;
   if (!rep) return;
   const b = els.dlZip, label = b.textContent;
   b.disabled = true;
+  const name = `${rep.fileBase()}-${state.year}-slides.zip`;
   try {
     const blob = await rep.slidesZip((i, n) => { b.textContent = i < n ? `Drawing slide ${i + 1} of ${n}…` : "Zipping…"; });
-    download(blob, `imessage-wrapped-${state.year}-slides.zip`);
+    download(blob, name);
   } catch (e) {
     showError("crash", "Couldn't draw the slides: " + (e && e.message || e));
   } finally {
@@ -279,7 +305,7 @@ els.dlZip.addEventListener("click", async () => {
 });
 els.again.addEventListener("click", () => {
   els.result.hidden = true;
-  state.html = null;
+  state.html = null; state.groupHtmls = []; state.story = null;
   $("#steps").scrollIntoView({ behavior: "smooth" });
 });
 

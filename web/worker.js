@@ -23,19 +23,20 @@ def _tz(name):
         return None
 
 def run(db, vcf, year, tz, progress):
-    """Returns [error_code, message, stats_json, html]."""
+    """Returns [error_code, message, stats_json, html, group_htmls]: one html per group chat Wrapped."""
     try:
         stats = compute_stats(db, vcf, year=int(year), tz=_tz(tz), progress=progress, immutable=True)
         progress("rendering", None, None)
-        return [None, None, json.dumps(stats, ensure_ascii=False), render_html(stats)]
+        return [None, None, json.dumps(stats, ensure_ascii=False), render_html(stats),
+                [render_html(g) for g in stats["group_wrapped"]]]
     except WrappedError as e:
-        return [e.code, str(e), None, None]
+        return [e.code, str(e), None, None, None]
     except MemoryError:
-        return ["oom", "Ran out of memory.", None, None]
+        return ["oom", "Ran out of memory.", None, None, None]
     except sqlite3.DatabaseError as e:
         msg = str(e).lower()
         code = "not_sqlite" if "not a database" in msg else "malformed"
-        return [code, str(e), None, None]
+        return [code, str(e), None, None, None]
 
 run
 `;
@@ -86,10 +87,10 @@ onmessage = async ({ data }) => {
     py.FS.mount(py.FS.filesystems.WORKERFS, { blobs }, "/data");
     mounted = true;
     const res = run("/data/chat.db", data.vcf ? "/data/contacts.vcf" : null, data.year, data.tz, progress);
-    const [code, message, stats, html] = res.toJs();
+    const [code, message, stats, html, groupHtmls] = res.toJs();
     res.destroy();
     if (code) post({ type: "error", code, message });
-    else post({ type: "result", stats, html, ms: Math.round(performance.now() - t0), wasmMB: wasmMB() });
+    else post({ type: "result", stats, html, groupHtmls, ms: Math.round(performance.now() - t0), wasmMB: wasmMB() });
   } catch (e) {
     // Errors here usually mean the WebAssembly runtime itself failed (out of memory, or the file
     // became unreadable). Python can't be trusted after that, so the page starts a fresh worker.

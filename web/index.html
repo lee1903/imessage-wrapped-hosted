@@ -178,8 +178,11 @@
 
   <section class="section result" id="result" hidden>
     <div class="wrap">
-      <h2 class="headline">Your <span class="js-result-year"></span> Wrapped</h2>
-      <p class="intro">Click or use ← → to move through the story. <b>Save PNG</b> saves the slide you're on; <b>Download slides</b> saves them all as 1080×1920 images for your Instagram story. The HTML file works offline and can be opened on your phone.</p>
+      <h2 class="headline"><span id="resultWho">Your</span> <span class="js-result-year"></span> Wrapped</h2>
+      <div class="stories" id="stories" role="group" aria-labelledby="storiesLabel" hidden>
+        <p id="storiesLabel">Your top group chats have their own Wrapped, too. Pick one to see it or download it.</p>
+        <div></div>
+      </div>
       <div class="actions">
         <button class="btn primary" id="dlHtml" type="button">Download HTML</button>
         <button class="btn secondary" id="dlZip" type="button">Download slides (.zip)</button>

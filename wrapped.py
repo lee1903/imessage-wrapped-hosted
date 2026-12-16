@@ -4,7 +4,7 @@
 Usage: python3 wrapped.py [--db chat.db] [--contacts contacts.vcf ...] [--year 2026] [--tz America/New_York]
 
 Writes wrapped_<year>.json (the stats) and wrapped_<year>.html (the self-contained report).
-Only aggregates are written, plus the three messages behind the top-3 "Funniest people".
+Only aggregates are written, plus the few messages quoted on the slides.
 """
 import argparse
 import json

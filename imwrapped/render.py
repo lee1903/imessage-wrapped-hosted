@@ -1,5 +1,6 @@
 """Turn a stats dict into one self-contained HTML file (no external requests)."""
 import base64
+import html
 import json
 import os
 
@@ -18,7 +19,10 @@ def _script_safe(s):
 
 
 def render_html(stats, fonts_dir=None):
-    """Return the Wrapped report as a single HTML string with its data, code, styles and fonts inlined."""
+    """Return the Wrapped report as a single HTML string with its data, code, styles and fonts inlined.
+
+    `stats` is compute_stats' result, or one item of its "group_wrapped" for a report about just that chat.
+    """
     fonts_dir = fonts_dir or os.path.join(HERE, "fonts")
     fonts = {}
     for key, name in FONT_FILES.items():
@@ -29,12 +33,15 @@ def render_html(stats, fonts_dir=None):
     css = _read("report", "report.css")
     body = _read("report", "body.html")
     js = _read("report", "report.js")
+    title = f"{int(stats['year'])} iMessage Wrapped"
+    if stats.get("kind") == "group":
+        title = f"{html.escape(stats['name'])} · {title}"
     data = json.dumps(stats, ensure_ascii=False)
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141127">
-<title>{int(stats["year"])} iMessage Wrapped</title>
+<title>{title}</title>
 <style>
 {css}</style></head>
 <body>

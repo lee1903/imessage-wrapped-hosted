@@ -26,6 +26,8 @@ Your story appears on the page. Click or use the arrow keys to move through it, 
 | **Download slides (.zip)** | every slide as a 1080×1920 PNG on a blurred background, ready for an Instagram story |
 | **Save PNG** (on the story) | just the slide you're looking at |
 
+**Group chat Wrapped:** your top 5 group chats each get their own story: who talks the most, the longest monologue, everyone's signature word, who's funniest. Pick one from the last slide, or from the buttons above the story. The download buttons save whichever story is open, and a group chat's HTML file contains only that chat, so you can send it to the group.
+
 ---
 
 ## 🎉 You're done!!!!!
@@ -82,6 +84,8 @@ Tap or use the arrow keys to move through the story. In the top corner:
 | **Save PNG** | just the slide you're looking at |
 | **Data** | every stat as a table |
 
+The last slide opens the **group chat Wrapped** for any of your top 5 group chats. While one is open, the buttons save that chat's slides.
+
 `wrapped_2026.html` is a single file that works offline, so you can AirDrop it to your phone too.
 
 **Options:**
@@ -103,6 +107,8 @@ There's also `export.py`, an older way to make the images from the command line.
 - **Haha awards** count haha tapbacks and 😂/🤣 reactions, minus any you took back, plus "Laughed at…" messages from Android friends. "Funniest" = whose messages you laughed at most. "Biggest fans" = who laughed at yours most. Group chats are included.
 - **Latest-night texter** = most messages sent to you between midnight and 5am.
 - **Greatest hits** = your own text with the most laugh reactions (haha, 😂/🤣, and Android "Laughed at…") and your text with the most heart reactions (❤️ tapbacks and ❤️ emoji reactions). Each person counts once per message, reactions taken back don't count, and ties go to the earliest message. Only texts from that year count, and photos without text are skipped.
+- **Group chat Wrapped** counts everyone in the chat, not just you. Reply time is the typical gap between someone else's message and a person's next one. Reply time, message length and the haha rates only rank people who sent at least a quarter of an even share of the messages. A monologue ends when someone else texts or after a 2-hour pause. A signature word (or emoji) is one a person uses at least 5 times more than the rest of the chat does. You appear under your own name if your contact card is in the contacts file, otherwise as "You".
+- **Quoted messages:** the report file contains the texts shown on its slides. For each of the top 5 group chats, that's one text from each of its 3 funniest people and the start of its longest message. Keep that in mind before you send your main HTML file to someone.
 - Days and hours use your computer's time zone. Slides without enough data (say, no group chats) are left out.
 
 ## How your data stays private
@@ -124,6 +130,7 @@ The same Python code (`imwrapped/`) powers both the website and the command line
 | Path | What it is |
 |---|---|
 | `imwrapped/stats.py` | reads `chat.db` and computes the stats (`compute_stats`) |
+| `imwrapped/groups.py` | computes each top group chat's own Wrapped |
 | `imwrapped/contacts.py` | reads the contacts `.vcf` |
 | `imwrapped/render.py` | turns the stats into one self-contained HTML file (`render_html`) |
 | `imwrapped/report/` | the story's HTML, CSS and JavaScript, including the PNG and zip export |

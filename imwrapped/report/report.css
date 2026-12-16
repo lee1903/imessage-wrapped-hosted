@@ -49,6 +49,7 @@ body{font-family:"Bricolage","Apple Color Emoji","Segoe UI Emoji",system-ui,sans
 .hb.big .hb-bar b{font-size:4.2cqw}
 
 /* ranked list */
+.body > .rank{margin-top:1cqw}
 .rank{list-style:none;display:flex;flex-direction:column}
 .rank li{display:grid;grid-template-columns:7cqw 1fr auto;align-items:baseline;padding:2.6cqw 0;border-bottom:1px solid var(--ink3);font-size:4.4cqw}
 .rank li:last-child{border:0}
@@ -62,6 +63,7 @@ body{font-family:"Bricolage","Apple Color Emoji","Segoe UI Emoji",system-ui,sans
 .tile{background:rgba(255,255,255,.07);border:1px solid var(--ink3);border-radius:4cqw;padding:4.5cqw}
 .tile .n{font-size:10cqw;font-weight:800;font-variation-settings:"opsz" 96;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
 .tile .l{font-size:3.3cqw;color:var(--ink2);margin-top:1.4cqw;line-height:1.25}
+.tile .l b{color:var(--ink)}
 .tile .sw{display:inline-block;width:2.6cqw;height:2.6cqw;border-radius:.8cqw;margin-right:1.4cqw;vertical-align:-.1cqw}
 
 /* emoji */
@@ -86,6 +88,18 @@ body{font-family:"Bricolage","Apple Color Emoji","Segoe UI Emoji",system-ui,sans
 .bub.mine .msg{align-self:flex-end;background:#0a84ff;margin:2cqw 1.5cqw 0 0}
 .bub.mine .msg .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;overflow-wrap:anywhere}
 .bub.mine .msg .ha{right:auto;left:-3cqw;background:#3a3a3c}
+
+.bub .msg .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;overflow-wrap:anywhere}
+.bub .msg.long{white-space:pre-line;overflow-wrap:anywhere}
+
+/* group chat Wrapped: the menu at the end of the main story */
+.picks{display:flex;flex-direction:column;gap:2.4cqw;margin-top:2cqw}
+.pick{all:unset;box-sizing:border-box;cursor:pointer;display:block;position:relative;background:rgba(255,255,255,.07);border:1px solid var(--ink3);border-radius:4cqw;padding:3.2cqw 11cqw 3.2cqw 4.5cqw}
+.pick::after{content:"→";position:absolute;right:4.5cqw;top:50%;transform:translateY(-50%);font-size:5cqw;color:var(--acc)}
+.pick:hover{background:rgba(255,255,255,.13);border-color:var(--acc)}
+.pick:focus-visible,.topbar button:focus-visible{outline:.6cqw solid var(--acc,#fff);outline-offset:.4cqw}
+.pick .nm{display:block;font-size:5cqw;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick small{display:block;font-size:3.4cqw;color:var(--ink2);margin-top:.6cqw;font-variant-numeric:tabular-nums}
 
 /* charts */
 svg{display:block;width:100%;height:auto;overflow:visible}
@@ -112,11 +126,13 @@ svg text{fill:var(--ink2);font-family:"Bricolage",system-ui,sans-serif}
 .topbar button{all:unset;cursor:pointer;font:600 3cqw "Bricolage",system-ui;padding:1.2cqw 3cqw;border-radius:5cqw;background:rgba(255,255,255,.14);color:#fff;letter-spacing:.04em}
 .light .topbar button{background:rgba(0,0,0,.1);color:#14110d}
 .topbar button[hidden]{display:none}
+#backBtn{margin-right:auto}
 .hint{position:absolute;bottom:calc(var(--sab) + 1.6cqw);left:0;right:0;text-align:center;font-size:2.6cqw;color:rgba(255,255,255,.5);z-index:5;pointer-events:none;transition:opacity .4s}
 #tip{position:fixed;pointer-events:none;background:#f6f3ec;color:#14110d;font:500 12px/1.35 "Bricolage",system-ui;padding:7px 10px;border-radius:9px;opacity:0;z-index:20;white-space:pre;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #data{position:fixed;inset:0;background:rgba(5,5,5,.97);z-index:30;overflow:auto;display:none;padding:28px 20px 60px;color:#eee;font-size:14px}
 #data.open{display:block}
 #data .in{max-width:760px;margin:0 auto}
+#data h2{font-size:24px;font-weight:800}
 #data h3{font-size:18px;margin:26px 0 8px;font-weight:700}
 #data table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 #data td,#data th{padding:5px 10px 5px 0;border-bottom:1px solid #2a2a2a;text-align:left}

@@ -10,7 +10,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(__file__))
 
 import fixture  # noqa: E402
-from imwrapped import WrappedError, build_wrapped, compute_stats  # noqa: E402
+from imwrapped import WrappedError, build_wrapped, compute_stats, render_html  # noqa: E402
 from imwrapped.contacts import parse_vcf  # noqa: E402
 from imwrapped.stats import decode_attributed_body, emojis  # noqa: E402
 
@@ -204,6 +204,51 @@ def test_no_reactions_means_no_top_texts(fx):
     con.commit(); con.close()
     s = compute_stats(db, None, year=2026, tz=LA)
     assert s["top_texts"] == {"laugh": None, "heart": None}
+
+
+# ------------------------------------------------------------------ the group chats' own Wrappeds
+def test_group_wrapped_matches_the_top_groups(stats):
+    assert [(g["name"], g["messages"]) for g in stats["group_wrapped"]] == [
+        (g["name"], g["sent"] + g["received"]) for g in stats["top_groups"]][:5]
+
+
+def test_group_wrapped_counts_everyone(stats):
+    g = stats["group_wrapped"][0]
+    assert g["kind"] == "group" and g["name"] == "Test Group"
+    assert {m["name"]: m["n"] for m in g["members"]} == {"Bob Sample": 1, "You": 1, "Alice Example": 1}
+    # G1 (Bob): me + Alice. G2 (me): Alice's haha + Carol's emoji; Bob's was taken back.
+    assert {r["name"]: (r["n"], r["line"]) for r in g["haha"]["funny_count"]} == {
+        "Bob Sample": (2, "group joke one"), "You": (2, "my group joke")}
+    assert {r["name"]: r["n"] for r in g["haha"]["fans_count"]} == {"Alice Example": 2, "You": 1, "Carol Test": 1}
+    assert {r["name"]: r["median_s"] for r in g["reply"]} == {"You": 60, "Alice Example": 60}
+
+
+def test_group_wrapped_monologue_signature_filler_and_my_name(fx):
+    db, con = _copy_db(fx, "chat-group.db")
+    con.execute("alter table message add column destination_caller_id text")
+    for i in range(6):  # six texts in a row from Bob...
+        _add(con, f"M{i}", 5, 3, 0, fixture.t(2026, 6, 1, 12, i), "kayak https://kayak.example/trip lake")
+    _add(con, "M6", 5, 3, 0, fixture.t(2026, 6, 1, 16), "ok!")  # ...then a pause of hours
+    _add(con, "M7", 5, 0, 1, fixture.t(2026, 6, 2, 12), "what a wonderful long message this one is " * 20)
+    con.execute("update message set destination_caller_id = '+14155550999' where is_from_me = 1")
+    con.commit(); con.close()
+    vcf = fx / "me.vcf"
+    vcf.write_text(fixture.VCF + "BEGIN:VCARD\nFN:Robin Me\nTEL:+1 415 555 0999\nEND:VCARD\n")
+    g = compute_stats(db, str(vcf), year=2026, tz=LA)["group_wrapped"][0]
+    assert {m["name"] for m in g["members"]} == {"Bob Sample", "Alice Example", "Robin Me"}
+    assert (g["monologues"][0]["name"], g["monologues"][0]["n"], g["monologues"][0]["minutes"]) == ("Bob Sample", 6, 5)
+    sig = [x for x in g["sig_words"] if x["name"] == "Bob Sample"][0]
+    assert sig["token"] in ("kayak", "lake") and (sig["n"], sig["others"]) == (6, 0)
+    assert {r["name"]: r["ok"] for r in g["filler"]} == {"Bob Sample": 1, "Alice Example": 1}  # "ok!" and "ok"
+    assert (g["longest_msg"]["name"], g["longest_msg"]["words"]) == ("Robin Me", 160)
+    assert len(g["longest_msg"]["text"]) <= 220
+    assert (g["streak"]["days"], g["active_days"]) == (2, 3)
+
+
+def test_group_report_contains_only_that_group(stats):
+    html = render_html({**stats["group_wrapped"][0], "name": "<b>Us & them</b>"})
+    assert "<title>&lt;b&gt;Us &amp; them&lt;/b&gt; · 2026 iMessage Wrapped</title>" in html
+    assert "my group joke" in html and "hi day 10" not in html and "top_people\":" not in html
 
 
 # ------------------------------------------------------------------ errors

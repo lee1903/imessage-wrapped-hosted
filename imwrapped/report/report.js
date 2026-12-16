@@ -65,7 +65,13 @@ function b64(bytes){ let s=""; for(let i=0;i<bytes.length;i+=0x8000) s+=String.f
 // ------------------------------------------------------------------ state
 const params=new URLSearchParams(location.search);
 ["sat","sab","sal","sar"].forEach(k=>params.has(k)&&document.documentElement.style.setProperty("--"+k,params.get(k)+"px"));
-let D=null, S=[], slides=[], bars=[], cur=-1, exportN=null;
+// HOME is what start() was given. D is the story on screen: HOME itself, or one of its group chats
+// (HOME.group_wrapped[story]). S is that story's slides.
+let HOME=null, story=null, D=null, S=[], slides=[], bars=[], cur=-1, exportN=null;
+const isGroup=()=>D.kind==="group";
+const chatName=s=>s.split(", ").map(nm).join(", "); // unnamed chats are called after their members
+const slug=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"").slice(0,40)||"group-chat";
+const fileBase=()=>"imessage-wrapped"+(isGroup()?"-"+slug(chatName(D.name)):"");
 
 // ------------------------------------------------------------------ building blocks
 const legend=`<div class="legend r" style="--d:2"><span><i style="background:var(--you)"></i>You</span><span><i style="background:var(--them)"></i>Them</span></div>`;
@@ -81,18 +87,19 @@ function hbars(items,{single=null,start=1,d0=2,big=false}={}){
 function rank(rows,meta,{start=1,d0=2}={}){
   return `<ol class="rank">${rows.map((r,i)=>`<li class="r" style="--d:${i+d0}"><span class="pos">${i+start}</span><span class="nm">${esc(r.label??nm(r.name))}</span><span class="mt">${meta(r)}</span></li>`).join("")}</ol>`;
 }
-function monthsChart(mb,bm){
+function monthsChart(mb,bm){ // rows are {sent, received}, or {n} for a group chat (one color)
   const W=1000,H=560,pad=70,bw=(W-pad)/12,max=Math.max(1,...mb),sy=v=>v/max*(H-80);
   let s=`<svg viewBox="0 0 ${W} ${H+56}" role="img" aria-label="Messages by month">`;
   [.5,1].forEach(f=>{const y=H-sy(max*f);const v=max*f;s+=`<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--ink3)" stroke-width="2"/><text x="${pad-14}" y="${y+11}" font-size="30" text-anchor="end">${v>=1000?Math.round(v/1000)+"k":Math.round(v)}</text>`;});
-  D.by_month.forEach((d,i)=>{const x=pad+i*bw+bw*.14,w=bw*.72,hs=sy(d.sent),hr=sy(d.received);
-    s+=`<g data-tip="${MONTHS[i]}\nYou sent: ${fmt(d.sent)}\nThey sent: ${fmt(d.received)}\nTotal: ${fmt(d.sent+d.received)}"><rect x="${pad+i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
-     <g class="col" style="--d:${i}"><rect class="mk" x="${x}" y="${H-hs}" width="${w}" height="${hs}" rx="9" fill="var(--you)"/>
+  D.by_month.forEach((d,i)=>{const solo=d.n!=null,x=pad+i*bw+bw*.14,w=bw*.72,hs=sy(solo?d.n:d.sent),hr=sy(solo?0:d.received);
+    s+=`<g data-tip="${MONTHS[i]}\n${solo?`${fmt(d.n)} messages`:`You sent: ${fmt(d.sent)}\nThey sent: ${fmt(d.received)}\nTotal: ${fmt(d.sent+d.received)}`}"><rect x="${pad+i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
+     <g class="col" style="--d:${i}"><rect class="mk" x="${x}" y="${H-hs}" width="${w}" height="${hs}" rx="9" fill="var(--${solo?"acc":"you"})"/>
      <rect class="mk" x="${x}" y="${H-hs-hr}" width="${w}" height="${Math.max(hr-5,0)}" rx="9" fill="var(--them)"/></g>
-     ${i===bm?`<text x="${x+w/2}" y="${H-hs-hr-16}" font-size="32" font-weight="700" text-anchor="middle" style="fill:var(--ink)">${fmt(d.sent+d.received)}</text>`:""}
+     ${i===bm?`<text x="${x+w/2}" y="${H-hs-hr-16}" font-size="32" font-weight="700" text-anchor="middle" style="fill:var(--ink)">${fmt(mb[i])}</text>`:""}
      <text x="${x+w/2}" y="${H+44}" font-size="30" text-anchor="middle" ${i===bm?'style="fill:var(--ink)" font-weight="700"':""}>${MONTHS[i][0]}</text></g>`;});
   return s+"</svg>";
 }
+const heatLegend=`<div class="legend r" style="--d:4;align-items:center;gap:1.6cqw">Quiet ${[.06,.25,.5,.75,1].map(o=>`<i style="background:var(--acc);opacity:${o};margin:0"></i>`).join("")} Busy</div>`;
 function heatChart(){
   const W=1000,lab=70,cw=(W-lab)/24,ch=cw*1.9,m=D.heat,max=Math.max(1,...m.flat());
   let s=`<svg viewBox="0 0 ${W} ${7*ch+50}" role="img" aria-label="Messages by weekday and hour">`;
@@ -104,6 +111,9 @@ function heatChart(){
 }
 
 // ------------------------------------------------------------------ slides
+const introTop=title=>`<div class="r" style="font-size:14cqw;line-height:1;margin-bottom:3cqw" aria-hidden="true">💬</div>
+    <div class="h r" style="--d:1;font-size:17.5cqw;line-height:.86;letter-spacing:-.045em">${title}Wrapped</div>
+    <div class="mega r" style="--d:2;font-size:13.5cqw;line-height:1">${D.year}</div>`; // both stories open the same way
 function buildSlides(){
   S=[];
   const add=(theme,html,extra="")=>S.push({theme,html,extra});
@@ -113,16 +123,14 @@ function buildSlides(){
   const peak=argmax(D.heat.flat()), pr=Math.floor(peak/24), ph=peak%24;
   const days=Math.max(1,Math.round((new Date(D.range_end+"T12:00")-new Date(D.year+"-01-01T12:00"))/864e5)+1);
   const people=(D.top_people||[]).map(d=>({...d,label:nm(d.name)}));
-  const groups=(D.top_groups||[]).map(d=>({...d,label:d.name.split(", ").map(nm).join(", ")}));
+  const groups=(D.top_groups||[]).map(d=>({...d,label:chatName(d.name)}));
   const st=(D.streaks||[])[0], ng=(D.night||[])[0], lor=(D.left_on_read||[])[0];
   const fc=H.funny_count||[], fa=H.fans_count||[];
   const tapGiven=(D.tap_me||[]).map(([k,n])=>({label:k,n})), tapGot=(D.tap_them||[]).map(([k,n])=>({label:k,n}));
   const hahaGiven=((D.tap_me||[]).find(([k])=>k.includes("Haha"))||[0,0])[1];
 
   add("violet",`<div class="body">
-    <div class="r" style="font-size:14cqw;line-height:1;margin-bottom:3cqw" aria-hidden="true">💬</div>
-    <div class="h r" style="--d:1;font-size:17.5cqw;line-height:.86;letter-spacing:-.045em">iMessage<br>Wrapped</div>
-    <div class="mega r" style="--d:2;font-size:13.5cqw;line-height:1">${D.year}</div>
+    ${introTop("iMessage<br>")}
     <div class="h r" style="--d:3;font-size:8.5cqw;margin-top:4cqw">Your year in <em>texts</em>.</div>
     <p class="p r" style="--d:4">${fmt(T.messages)} messages, ${fmt(T.people)} people and ${fmt(T.groups)} group chats. Let's get into it.</p>
    </div>`,"--gx:85%;--gy:-25cqw");
@@ -173,7 +181,7 @@ function buildSlides(){
         ?`${WD[bw]}s were the busiest day overall too, with <b>${fmt(wb[bw])}</b>.`
         :`The busiest day overall was ${WD[bw]}, with <b>${fmt(wb[bw])}</b>.`}</p>
     <div class="r" style="--d:3;margin-top:2cqw">${heatChart()}</div>
-    <div class="legend r" style="--d:4;align-items:center;gap:1.6cqw">Quiet ${[.06,.25,.5,.75,1].map(o=>`<i style="background:var(--acc);opacity:${o};margin:0"></i>`).join("")} Busy</div>
+    ${heatLegend}
    </div>`,"--gx:75%;--gy:95cqh");
 
   if(ng) add("night",`<div class="body">
@@ -250,7 +258,7 @@ function buildSlides(){
     <div class="kicker r">Your greatest hits</div>
     <div class="h r" style="--d:1">The texts that <em>landed</em>.</div>
     ${hits.map(([k,label,icon,word],i)=>{const t=TT[k];
-      const to=t.group?t.to.split(", ").map(nm).join(", "):first(t.to);
+      const to=t.group?chatName(t.to):first(t.to);
       return `<div class="bub mine r" style="--d:${i*2+2}"><div class="who"><span>${label} · <b>${fmt(t.n)}</b> ${word}${t.n===1?"":"s"}</span></div>
         <div class="msg"><span class="tx">${esc(t.text)}</span><span class="ha">${icon}</span></div>
         <div class="who sub">to ${esc(to)} · ${dateFmt(t.date)}</div></div>`;}).join("")}
@@ -268,6 +276,165 @@ function buildSlides(){
     ${lists.length?`<div class="grid r" style="--d:1">${lists.join("")}</div>`:""}
     <div class="grid r" style="--d:2">${sumCells.join("")}</div>
    </div>`,"--gx:90%;--gy:-50cqw");
+
+  // Last: pick one of the top group chats to see its own Wrapped. A menu, so it isn't exported.
+  const gw=D.group_wrapped||[];
+  if(gw.length){ add("forest",`<div class="body">
+    <div class="kicker r">One more thing 👯</div>
+    <div class="h r" style="--d:1;font-size:13cqw">Group chat <em>Wrapped</em>.</div>
+    <p class="p r" style="--d:2">Pick one of your top group chats to see its own year in texts.</p>
+    <div class="picks r" style="--d:3">${gw.map((g,i)=>`<button class="pick" data-group="${i}"><span class="nm">${esc(chatName(g.name))}</span><small>${fmt(g.messages)} messages · ${people_n(g.members.length)}</small></button>`).join("")}</div>
+   </div>`,"--gx:85%;--gy:-40cqw"); S[S.length-1].menu=true; }
+}
+
+// ------------------------------------------------------------------ a group chat's own Wrapped
+const people_n=n=>`${fmt(n)} ${n===1?"person":"people"}`;
+const isYou=n=>n==="You"; // the chat.db's owner, when their own contact card isn't in the contacts file
+function buildGroupSlides(){
+  S=[];
+  const add=(theme,extra,body,gap=4)=>S.push({theme,extra,html:`<div class="body" style="gap:${gap}cqw">${body}</div>`});
+  const H=D.haha, name=chatName(D.name);
+  const total=D.messages, mem=D.members, top=mem[0];
+  const mb=D.by_month.map(d=>d.n), wb=D.by_weekday.map(d=>d.n), bm=argmax(mb), bw=argmax(wb);
+  const cell=argmax(D.heat.flat()), hd=Math.floor(cell/24), hh=cell%24;
+  const days=Math.max(1,Math.round((new Date(D.range_end+"T12:00")-new Date(D.year+"-01-01T12:00"))/864e5)+1);
+  // The chat's name in a title: short ones shrink to stay on one line, long ones wrap at a smaller size.
+  const nameBlock=(big,small)=>name.length<=22?`<div class="fit" style="font-size:${big}cqw;letter-spacing:-.035em">${esc(name)}</div>`
+    :`<div style="font-size:${small}cqw;letter-spacing:-.035em;line-height:.95;overflow-wrap:anywhere;margin-bottom:1cqw">${esc(name)}</div>`;
+  const only=D.min_participation>1?`Only counts people with ${fmt(D.min_participation)}+ messages.`:"";
+  const in_=n=>isYou(n)?"you":esc(first(n)); // mid-sentence
+
+  add("violet","--gx:85%;--gy:-25cqw",`
+    ${introTop(nameBlock(17.5,10))}
+    <div class="h r" style="--d:3;font-size:8.5cqw;margin-top:4cqw">The group chat's year in <em>texts</em>.</div>
+    <p class="p r" style="--d:4">${fmt(total)} messages from ${people_n(mem.length)}. Let's get into it.</p>`);
+
+  add("navy","",`
+    <div class="kicker r">The grand total</div>
+    <div class="mega r fit" style="--d:1">${fmt(total)}</div>
+    <div class="h r" style="--d:2">messages, or about <em>${fmt(Math.round(total/days))}</em> a day.</div>
+    <div class="duo r" style="--d:3;margin-top:3cqw">
+     <div class="tile"><div class="n">${fmt(mem.length)}</div><div class="l">${mem.length===1?"person":"people"} talking</div></div>
+     <div class="tile"><div class="n">${fmt(D.active_days)}</div><div class="l">of ${fmt(days)} days with at least one message</div></div>
+    </div>`);
+
+  if(top) add("plum","--gx:10%;--gy:-45cqw",`
+    <div class="kicker r">Most talkative</div>
+    <div class="h r fit" style="--d:1;font-size:13cqw">${esc(nm(top.name))}</div>
+    <p class="p r" style="--d:1"><b>${fmt(top.n)}</b> messages, ${top.share}% of the whole chat.</p>
+    ${hbars(mem.slice(0,6).map(m=>({label:nm(m.name),n:m.n})),{single:"acc",big:true})}`,3.2);
+
+  const mo=D.monologues[0];
+  if(mo&&mo.n>=3) add("forest","--gx:80%;--gy:-50cqw",`
+    <div class="kicker r">The Monologue Award 🎤</div>
+    <div class="mega r" style="--d:1;font-size:40cqw">${mo.n}</div>
+    <div class="h r" style="--d:2">texts in a row from <em>${in_(mo.name)}</em>, and nobody said a word.</div>
+    <p class="p r" style="--d:3">${dateFmt(mo.date)}, ${mo.minutes<1?"in under a minute":mo.minutes<90?`over ${mo.minutes} minute${mo.minutes===1?"":"s"}`:`over ${(mo.minutes/60).toFixed(1)} hours`}.</p>
+    ${D.multi_texters.length?`<div class="kicker r" style="--d:4;margin-top:2cqw;color:var(--ink2)">Most likely to send 3+ in a row</div>
+    ${rank(D.multi_texters.slice(0,3),r=>`<b>${fmt(r.n)}</b> time${r.n===1?"":"s"}`,{d0:5})}`:""}`);
+
+  const len=D.lengths, lm=D.longest_msg;
+  if(len.length>=2){ const tile=(r,label)=>`<div class="tile"><div><div class="n fit" style="font-size:8cqw">${esc(first(r.name))}</div></div><div class="l">${label}: <b>${r.avg_words}</b> words a text</div></div>`;
+    add("navy","--gx:20%;--gy:-40cqw",`
+    <div class="kicker r">Essayist vs. one-worder ✍️</div>
+    <div class="duo r" style="--d:1">${tile(len[0],"the essayist")}${tile(len[len.length-1],"the one-worder")}</div>
+    ${lm?`<div class="kicker r" style="--d:2;margin-top:3cqw">Longest text of the year</div>
+    <div class="bub r" style="--d:3"><div class="who">${esc(nm(lm.name))} · <b>${fmt(lm.words)}</b> words · ${dateFmt(lm.date)}</div><div class="msg long">${esc(lm.text)}</div></div>`:""}
+    <p class="p r" style="--d:4;font-size:3.6cqw">Average words per text. ${only}</p>`,3.4); }
+
+  const fl=D.filler;
+  if(fl.length&&fl[0].n>=25) add("violet","--gx:60%;--gy:85cqh",`
+    <div class="kicker r">k. lol. ok.</div>
+    <div class="h r" style="--d:1;font-size:12cqw"><em>${esc(first(fl[0].name))}</em> sent <em>${fmt(fl[0].n)}</em> texts that said nothing else.</div>
+    <p class="p r" style="--d:2">The mix: ${["lol","ok","k"].filter(k=>fl[0][k]).map(k=>`<b>${fmt(fl[0][k])}</b> ${k}`).join(", ")}. That's ${fl[0].rate}% of ${isYou(fl[0].name)?"your":"their"} texts.</p>
+    ${rank(fl.slice(1,5),r=>`<b>${fmt(r.n)}</b>`,{start:2,d0:3})}`);
+
+  add("violet","--gx:15%",`
+    <div class="kicker r">Peak season</div>
+    <div class="h r" style="--d:1;font-size:14cqw"><em>${MONTHS[bm]}</em><br>was the chat's month.</div>
+    <p class="p r" style="--d:2"><b>${fmt(mb[bm])}</b> messages. The busiest single day was <b>${dateFmt(D.busiest_day[0])}</b>, with <b>${fmt(D.busiest_day[1])}</b>.</p>
+    <div class="r" style="--d:3;margin-top:2cqw">${monthsChart(mb,bm)}</div>`);
+
+  add("navy","--gx:75%;--gy:95cqh",`
+    <div class="kicker r">Prime time</div>
+    <div class="h r" style="--d:1"><em>${WD[hd]}s</em> around <em>${HR(hh)}</em>.</div>
+    <p class="p r" style="--d:2">That's when the chat never stops. The busiest hour of the week: <b>${fmt(D.heat[hd][hh])}</b> messages between ${HR(hh)} and ${HR((hh+1)%24)} on ${WD[hd]}s. ${bw===hd?`${WD[bw]}s were the busiest day overall too, with <b>${fmt(wb[bw])}</b>.`:`The busiest day overall was ${WD[bw]}, with <b>${fmt(wb[bw])}</b>.`}</p>
+    <div class="r" style="--d:3;margin-top:2cqw">${heatChart()}</div>
+    ${heatLegend}`);
+
+  const ng=D.night[0];
+  if(ng) add("night","--gx:85%;--gy:-55cqw",`
+    <div class="kicker r">Latest-night texter 🌙</div>
+    <div class="h r fit" style="--d:1;font-size:13cqw">${esc(nm(ng.name))}</div>
+    <p class="p r" style="--d:2">sent <b>${fmt(ng.n)}</b> message${ng.n===1?"":"s"} to the chat between midnight and 5am. That's ${ng.share}% of ${isYou(ng.name)?"your":"their"} messages.</p>
+    ${D.night.length>1?rank(D.night.slice(1),r=>`<b>${fmt(r.n)}</b>`,{start:2,d0:3}):""}`);
+
+  const st=D.streak;
+  if(st.days>=2) add("ember","--gx:50%;--gy:-65cqw",`
+    <div class="kicker r">Longest streak 🔥</div>
+    <div class="mega r" style="--d:1;font-size:44cqw">${st.days}</div>
+    <div class="h r" style="--d:2">days in a row without the chat going <em>quiet</em>.</div>
+    <p class="p r" style="--d:3">${dateFmt(st.from)} through ${dateFmt(st.to)}: somebody said something every single day.</p>`);
+
+  const rp=D.reply, slow=rp[rp.length-1];
+  if(rp.length) add("forest","--gx:15%;--gy:75cqh",`
+    <div class="kicker r">Reply speed ⏱</div>
+    <div class="h r" style="--d:1;font-size:13cqw"><em>${esc(first(rp[0].name))}</em> ${isYou(rp[0].name)?"are":"is"} always on.</div>
+    ${rank(rp.slice(0,5),r=>`<b>${dur(r.median_s).join(" ")}</b>`)}
+    <p class="p r" style="--d:7">Typical time from someone else's message to their next one. Gaps longer than 12 hours don't count. ${only}${rp.length>5?` Taking their time: <b>${esc(nm(slow.name))}</b>, at ${dur(slow.median_s).join(" ")}.`:""}</p>`);
+
+  const se=D.sig_emoji, em=D.emoji;
+  if(em.length) add("plum","--gx:50%;--gy:5cqh",`
+    <div class="kicker r">The chat's emoji of the year</div>
+    <div class="emo-hero r" style="--d:1;font-size:30cqw">${emo(em[0][0])}</div>
+    <p class="p r" style="--d:2;text-align:center">Sent <b>${fmt(em[0][1])}</b> time${em[0][1]===1?"":"s"}.</p>
+    ${em.length>1?`<div class="emo-row r" style="--d:3">${em.slice(1,6).map(([e,n])=>`<div><span>${emo(e)}</span><small>${fmt(n)}</small></div>`).join("")}</div>`:""}
+    ${se.length?`<div class="kicker r" style="--d:4;margin-top:2cqw;color:var(--ink2)">Signature emoji, vs. everyone else</div>
+    ${rank(se.slice(0,4),r=>`<b>${emo(r.token)}</b> ${fmt(r.n)}×`,{d0:5})}`:""}`,3);
+
+  const sw=D.sig_words;
+  if(sw.length){ const w=sw.reduce((a,b)=>b.n>a.n?b:a);
+    add("night","--gx:20%;--gy:-50cqw",`
+    <div class="kicker r">Signature words 🗣</div>
+    <div class="h r" style="--d:1;font-size:12cqw;overflow-wrap:anywhere">Nobody says <em>“${esc(w.token)}”</em> like ${in_(w.name)}.</div>
+    ${rank(sw.slice(0,6),r=>`<b>“${esc(r.token)}”</b> ${fmt(r.n)}×`)}
+    <p class="p r" style="--d:8">The word each person uses far more often than the rest of the chat does.</p>`); }
+
+  if(D.tapbacks_total) add("violet","--gx:80%;--gy:-40cqw",`
+    <div class="kicker r">Tapbacks</div>
+    <div class="h r" style="--d:1"><em>${fmt(D.tapbacks_total)}</em> tapback${D.tapbacks_total===1?"":"s"}, all year.</div>
+    ${hbars(D.tapbacks.slice(0,4).map(([k,n])=>({label:k,n})),{single:"acc"})}
+    ${D.tap_givers.length?`<div class="kicker r" style="--d:6;margin-top:2cqw;color:var(--ink2)">Most reactive</div>
+    ${rank(D.tap_givers.slice(0,3),r=>`<b>${fmt(r.n)}</b>`,{d0:7})}`:""}`,3.4);
+
+  const fc=H.funny_count, fa=H.fans_count, fr=H.funny_rate[0], ar=H.fans_rate[0], hahas=n=>`<b>${fmt(n)}</b> haha${n===1?"":"s"}`;
+  if(fc.length) add("ember","--gx:15%;--gy:-50cqw",`
+    <div class="kicker r">The Haha Awards 😂</div>
+    <div class="h r" style="--d:1">The <em>funniest</em> people in the chat.</div>
+    ${fc.slice(0,3).map((r,i)=>`<div class="bub r" style="--d:${i+2}"><div class="who"><span>#${i+1} &nbsp;${esc(nm(r.name))} · ${hahas(r.n)}</span></div>
+      ${r.line?`<div class="msg"><span class="tx">${esc(r.line)}</span><span class="ha">😂</span></div>`:""}</div>`).join("")}
+    <p class="p r" style="--d:6">Counted from everyone's haha and 😂 reactions. ${fr?`Best hit rate: <b>${esc(nm(fr.name))}</b>, with ${fr.rate.toFixed(1)} hahas per 100 messages.`:""}</p>`,4.2);
+
+  if(fa.length) add("plum","--gx:85%;--gy:80cqh",`
+    <div class="kicker r">The Haha Awards 😂</div>
+    <div class="h r" style="--d:1;font-size:13cqw">The easiest <em>crowd</em>.</div>
+    <p class="p r" style="--d:2">Who handed out the most hahas.</p>
+    ${rank(fa,r=>hahas(r.n),{d0:3})}
+    ${ar?`<p class="p r" style="--d:8">Laughs the most per message: <b>${esc(nm(ar.name))}</b>, at ${ar.rate.toFixed(1)}% of everyone else's texts.</p>`:""}`);
+
+  const ol=xs=>`<ol>${xs.map((x,i)=>`<li><span>${i+1}</span>${esc(nm(x.name))}</li>`).join("")}</ol>`;
+  add("lime","--gx:90%;--gy:-50cqw",`
+    <div class="h title r" style="font-size:15cqw">${nameBlock(15,9)}${D.year} in texts.</div>
+    <div class="grid r" style="--d:1">
+     <div><div class="lab">Top talkers</div>${ol(mem.slice(0,5))}</div>
+     ${fc.length?`<div><div class="lab">Funniest</div>${ol(fc)}</div>`:""}
+    </div>
+    <div class="grid r" style="--d:2">
+     <div><div class="lab">Messages</div><div class="big">${fmt(total)}</div></div>
+     ${em.length?`<div><div class="lab">Top emoji</div><div class="big" style="letter-spacing:.05em">${em.slice(0,3).map(([e])=>emo(e)).join("")}</div></div>`:""}
+     <div><div class="lab">Longest streak</div><div class="big">${st.days} day${st.days===1?"":"s"}</div></div>
+     ${rp.length?`<div><div class="lab">Fastest replier</div><div class="big fit">${esc(first(rp[0].name))}</div><div class="sm">${dur(rp[0].median_s).join(" ")}</div></div>`:""}
+    </div>`,7);
 }
 
 // ------------------------------------------------------------------ layout helpers
@@ -294,16 +461,18 @@ function show(i){i=Math.max(0,Math.min(S.length-1,i)); if(i===cur) return; cur=i
   $("#stage").style.setProperty("--stage",t.bg); $("#story").classList.toggle("light",!!t.light);
   const meta=document.querySelector('meta[name=theme-color]'); if(meta) meta.content=t.bg;
   $("#hint").style.opacity=i===0?1:0;
+  $("#pngBtn").hidden=!!S[i].menu;
   fit(slides[i]);
-  if(exportN===null&&window.parent===window) history.replaceState(null,"","#"+(i+1));
+  if(exportN===null&&window.parent===window) history.replaceState(null,"",`#${story===null?"":`g${story+1}-`}${i+1}`);
 }
 
 // ------------------------------------------------------------------ data tables
 function table(title,head,rows){return `<h3>${title}</h3><table><tr>${head.map((h,i)=>`<th class="${i?"n":""}">${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?"n":""}">${typeof c==="number"?fmt(c):esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;}
 function buildTables(){
+  if(isGroup()) return buildGroupTables();
   const H=D.haha||{}, R=D.reply||{};
   const people=(D.top_people||[]).map(d=>({...d,label:nm(d.name)}));
-  const groups=(D.top_groups||[]).map(d=>({...d,label:d.name.split(", ").map(nm).join(", ")}));
+  const groups=(D.top_groups||[]).map(d=>({...d,label:chatName(d.name)}));
   $("#dataBody").innerHTML=[
     table("Top people",["Person","You sent","They sent","Total"],people.map(d=>[d.label,d.sent,d.received,d.sent+d.received])),
     table("Top group chats",["Group","Members","You sent","Others sent","Total"],groups.map(d=>[d.label,d.members,d.sent,d.received,d.sent+d.received])),
@@ -327,25 +496,67 @@ function buildTables(){
   ].join("")+`<p style="margin-top:24px;color:#888;font-size:12px">Generated ${esc(D.generated)}. Tapbacks are not counted as messages. ${fmt(H.edges)} haha reactions were linked to messages (${fmt(H.unlinked)} couldn't be).</p>`;
 }
 
+function buildGroupTables(){
+  const H=D.haha, least=`${fmt(D.min_participation)}+ messages`, lm=D.longest_msg;
+  const hahaRows=xs=>xs.map(r=>[nm(r.name),r.n,r.rate==null?"–":r.rate]);
+  $("#dataBody").innerHTML=`<h2>${esc(chatName(D.name))}</h2>`+[
+    table("Members",["Person","Messages","Share","First message"],D.members.map(r=>[nm(r.name),r.n,r.share+"%",r.first])),
+    table("By month",["Month","Messages"],D.by_month.map((d,i)=>[MONTHS[i],d.n])),
+    table("By weekday",["Day","Messages"],D.by_weekday.map((d,i)=>[WD[i],d.n])),
+    table("By hour",["Hour","Messages"],D.by_hour.map((d,h)=>[HR(h),d.n])),
+    table("Latest-night texters (midnight–5am)",["Person","Messages","% of theirs"],D.night.map(r=>[nm(r.name),r.n,r.share+"%"])),
+    table("Longest streak",["Days","From","To"],[[D.streak.days,D.streak.from,D.streak.to]]),
+    table(`Reply time (gaps ≤ 12h, ${least})`,["Person","Median","Replies"],D.reply.map(r=>[nm(r.name),dur(r.median_s).join(" "),r.n])),
+    table("Emoji",["Emoji","Count"],D.emoji.map(([e,n])=>[emo(e),n])),
+    table("Most-used emoji per person",["Person","Emoji","Count"],D.emoji_by.map(r=>[nm(r.name),emo(r.emoji),r.n])),
+    table("Signature emoji (vs. the rest of the chat)",["Person","Emoji","Their uses","Everyone else's"],D.sig_emoji.map(r=>[nm(r.name),emo(r.token),r.n,r.others])),
+    table("Signature words (vs. the rest of the chat)",["Person","Word","Their texts with it","Everyone else's"],D.sig_words.map(r=>[nm(r.name),r.token,r.n,r.others])),
+    table("Longest monologues (no reply, pauses ≤ 2h)",["Person","Texts in a row","Date","Minutes"],D.monologues.map(r=>[nm(r.name),r.n,r.date,r.minutes])),
+    table("Most 3+ in a row",["Person","Times","Per 100 of their msgs"],D.multi_texters.map(r=>[nm(r.name),r.n,r.rate])),
+    table(`Message length (${least})`,["Person","Avg words","Texts"],D.lengths.map(r=>[nm(r.name),r.avg_words,r.n])),
+    table("Longest text",["Person","Words","Date"],lm?[[nm(lm.name),lm.words,lm.date]]:[]),
+    table("k / ok / lol (the whole text)",["Person","Total","lol","ok","k","% of texts"],D.filler.map(r=>[nm(r.name),r.n,r.lol,r.ok,r.k,r.rate+"%"])),
+    table("Tapbacks",["Tapback","Count"],D.tapbacks),
+    table("Most reactive",["Person","Tapbacks"],D.tap_givers.map(r=>[nm(r.name),r.n])),
+    table("Funniest people (by count)",["Person","Hahas","Per 100 of their msgs"],hahaRows(H.funny_count)),
+    table(`Funniest people (by rate, ${least})`,["Person","Hahas","Per 100 of their msgs"],hahaRows(H.funny_rate)),
+    table("Biggest laughers (by count)",["Person","Hahas given","Per 100 of others' msgs"],hahaRows(H.fans_count)),
+    table(`Biggest laughers (by rate, ${least})`,["Person","Hahas given","Per 100 of others' msgs"],hahaRows(H.fans_rate)),
+  ].join("")+`<p style="margin-top:24px;color:#888;font-size:12px">Generated ${esc(D.generated)}. Tapbacks are not counted as messages.</p>`;
+}
+
 // ------------------------------------------------------------------ start
+// stats: compute_stats' result, or one of its group_wrapped items for a report about just that chat.
 function start(stats){
-  D=stats; cur=-1;
-  buildSlides();
+  HOME=stats;
+  const at=window.parent===window?/^#(?:g(\d+)-)?(\d+)$/.exec(location.hash):null; // reopen where a reload left off
+  const g=at&&at[1]?at[1]-1:null;
+  if(g!==null&&!(HOME.group_wrapped||[])[g]) open(null,0);
+  else open(g,at?at[2]-1:0);
+}
+function open(k,at){ // show HOME's own story (k = null) or one of its group chats', from slide `at`
+  story=k; D=k===null?HOME:HOME.group_wrapped[k]; cur=-1;
+  if(isGroup()) buildGroupSlides(); else buildSlides();
+  $("#backBtn").hidden=k===null;
   exportN=params.has("export")?Math.max(0,Math.min(S.length-1,parseInt(params.get("export"))-1)):null;
   if(exportN!==null) document.documentElement.classList.add("export");
   $("#slides").innerHTML=S.map(slideHTML).join("");
   $("#prog").innerHTML=S.map(()=>"<i></i>").join("");
   slides=[...document.querySelectorAll("#slides .slide")]; bars=[...document.querySelectorAll("#prog i")];
   buildTables();
-  show(exportN ?? (window.parent===window ? (parseInt(location.hash.slice(1))-1||0) : 0));
+  show(exportN ?? at);
   fontsReady.then(()=>document.fonts.ready).then(()=>{fit(slides[cur]);document.documentElement.dataset.ready=1;});
-  window.__slideCount=S.length; document.documentElement.dataset.slides=S.length;
+  const n=S.filter(s=>!s.menu).length; // slides that can be exported (the menu comes last)
+  window.__slideCount=n; document.documentElement.dataset.slides=n;
+  if(window.WrappedReport.onStory) window.WrappedReport.onStory(story);
 }
 
 // ------------------------------------------------------------------ interaction (registered once)
-$("#story").addEventListener("click",e=>{if(e.target.closest("button")||!S.length)return;
+$("#story").addEventListener("click",e=>{const pick=e.target.closest(".pick"); if(pick) return open(+pick.dataset.group,0);
+  if(e.target.closest("button")||!S.length)return;
   const r=e.currentTarget.getBoundingClientRect(); show(cur+((e.clientX-r.left)<r.width*.3?-1:1));});
 addEventListener("keydown",e=>{if(!S.length)return;if($("#data").classList.contains("open")){if(e.key==="Escape")$("#data").classList.remove("open");return}
+  if(e.key===" "&&e.target.closest("button"))return; // Space presses a focused button
   if(["ArrowRight"," ","PageDown"].includes(e.key)){e.preventDefault();show(cur+1)} if(["ArrowLeft","PageUp"].includes(e.key))show(cur-1);
   if(e.key==="Home")show(0); if(e.key==="End")show(S.length-1);});
 addEventListener("resize",()=>{if(slides[cur])fit(slides[cur]);});
@@ -354,16 +565,17 @@ document.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;co
   if(!t){tip.style.opacity=0;return}tip.textContent=t.dataset.tip;tip.style.opacity=1;
   const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+"px";tip.style.top=(e.clientY+16)+"px";});
 $("#dataBtn").onclick=e=>{e.stopPropagation();$("#data").classList.add("open")};
+$("#backBtn").onclick=e=>{e.stopPropagation();open(null,Infinity)}; // back to the menu, the last slide
 $("#dataX").onclick=()=>$("#data").classList.remove("open");
 $("#pngBtn").onclick=async e=>{e.stopPropagation();const b=e.currentTarget;b.disabled=true;const t=b.textContent;b.textContent="Saving…";
-  try{ download(await slidePNG(cur), `imessage-wrapped-${String(cur+1).padStart(2,"0")}.png`); }
+  try{ const name=fileBase(); download(await slidePNG(cur), `${name}-${String(cur+1).padStart(2,"0")}.png`); }
   catch(err){ alert("Sorry, this slide couldn't be saved as an image: "+err.message); }
   finally{ b.disabled=false; b.textContent=t; }};
 // "All slides" (a zip of every slide as a PNG) only when the report is opened on its own, e.g. the
 // command line's wrapped_2026.html. Inside the website, the page has its own download buttons.
 if(window.parent===window){ const zb=$("#zipBtn"); zb.hidden=false;
   zb.onclick=async e=>{e.stopPropagation();if(!S.length)return;const b=e.currentTarget;b.disabled=true;const t=b.textContent;
-    try{ download(await slidesZip((i,n)=>{b.textContent=i<n?`Slide ${i+1}/${n}…`:"Zipping…";}), `imessage-wrapped-${D.year}-slides.zip`); }
+    try{ const name=`${fileBase()}-${D.year}-slides.zip`; download(await slidesZip((i,n)=>{b.textContent=i<n?`Slide ${i+1}/${n}…`:"Zipping…";}), name); }
     catch(err){ alert("Sorry, the slides couldn't be saved as images: "+err.message); }
     finally{ b.disabled=false; b.textContent=t; }}; }
 
@@ -378,13 +590,13 @@ function cssText(){ // all of this document's CSS rules, as text
     for(const r of rules){ if(r.type!==CSSRule.FONT_FACE_RULE) out+=r.cssText+"\n"; } }
   return fontFaceCSS(fontB64||{})+"\n"+out;
 }
-async function renderSlideFlat(i){
+async function renderSlideFlat(s){
   await fontsReady; await document.fonts.ready;
   const outer=document.createElement("div");
   outer.style.cssText=`position:fixed;left:-${W*3}px;top:0;width:${W}px;height:${Hh}px;overflow:hidden;pointer-events:none`;
   const host=document.createElement("div"); host.className="export";
   host.style.cssText=`width:${W}px;height:${Hh}px;position:relative;overflow:hidden`;
-  host.innerHTML=`<div class="story" style="width:${W}px;height:${Hh}px">${slideHTML(S[i],i)}</div>`;
+  host.innerHTML=`<div class="story" style="width:${W}px;height:${Hh}px">${slideHTML(s,0)}</div>`;
   outer.appendChild(host); document.body.appendChild(outer);
   try{
     const slide=host.querySelector(".slide"); slide.classList.add("active");
@@ -414,8 +626,8 @@ function blurInto(ctx, src, radius){ // blurred, enlarged copy of src; uses ctx.
   ctx.imageSmoothingQuality="high"; ctx.drawImage(cur,dx,dy,dw,dh);
   ctx.fillStyle="rgba(0,0,0,.22)"; ctx.fillRect(0,0,W,Hh);
 }
-async function slideCanvas(i,{card=0.84,blur=60}={}){
-  const flat=await renderSlideFlat(i);
+async function slideCanvas(s,{card=0.84,blur=60}={}){
+  const flat=await renderSlideFlat(s);
   const c=document.createElement("canvas"); c.width=W; c.height=Hh; const ctx=c.getContext("2d");
   blurInto(ctx,flat,blur);
   const cw=Math.round(W*card), ch=Math.round(Hh*card), x=Math.round((W-cw)/2), y=Math.round((Hh-ch)/2);
@@ -425,7 +637,7 @@ async function slideCanvas(i,{card=0.84,blur=60}={}){
   return c;
 }
 const toBlob=c=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("The browser couldn't create the image.")),"image/png"));
-async function slidePNG(i,opts){ return toBlob(await slideCanvas(i,opts)); }
+async function slidePNG(i,opts,list=S){ return toBlob(await slideCanvas(list[i],opts)); }
 
 // minimal ZIP writer (stored, no compression: PNGs are already compressed)
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -445,10 +657,10 @@ function zip(files){ // files: [{name, data: Uint8Array}]
   return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:"application/zip"});
 }
 async function slidesZip(onProgress){
-  const files=[];
-  for(let i=0;i<S.length;i++){ onProgress&&onProgress(i,S.length);
-    files.push({name:`imessage-wrapped-${String(i+1).padStart(2,"0")}.png`, data:new Uint8Array(await (await slidePNG(i)).arrayBuffer())}); }
-  onProgress&&onProgress(S.length,S.length);
+  const files=[], list=S.filter(s=>!s.menu), base=fileBase(); // fixed now, in case another story is opened meanwhile
+  for(let i=0;i<list.length;i++){ onProgress&&onProgress(i,list.length);
+    files.push({name:`${base}-${String(i+1).padStart(2,"0")}.png`, data:new Uint8Array(await (await slidePNG(i,undefined,list)).arrayBuffer())}); }
+  onProgress&&onProgress(list.length,list.length);
   return zip(files);
 }
 function download(blob,name){
@@ -457,7 +669,8 @@ function download(blob,name){
   const u=w.URL.createObjectURL(blob); const a=w.document.createElement("a"); a.href=u; a.download=name;
   w.document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>w.URL.revokeObjectURL(u),60000); }
 
-window.WrappedReport={ start, slidePNG, slidesZip, download, get slideCount(){ return S.length; } };
+// onStory(k), if the page sets it, is called whenever a story opens (null = the main one, else a group's index).
+window.WrappedReport={ start, open, slidePNG, slidesZip, download, chatName, fileBase, onStory:null, get slideCount(){ return S.length; } };
 
 // ------------------------------------------------------------------ boot
 if(window.__WRAPPED_DATA__) start(window.__WRAPPED_DATA__);

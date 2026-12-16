@@ -67,7 +67,9 @@ test("makes the report with zero network requests after files are chosen", async
   // Move through every slide so all of it renders.
   const n = Number(await report(page).locator("html").getAttribute("data-slides"));
   expect(n).toBeGreaterThan(10);
-  for (let i = 1; i < n; i++) await report(page).locator("body").press("ArrowRight");
+  await report(page).locator("#story").click(); // the story gets key presses once it has focus; this also moves to slide 2
+  for (let i = 2; i < n; i++) await page.keyboard.press("ArrowRight");
+  await expect(report(page).locator(".slide.active")).toHaveAttribute("aria-label", new RegExp(`^Slide ${n} of`));
   await expect(report(page).locator("#slides")).toContainText("Alice"); // contacts were applied
   await expect(report(page).locator("#slides")).toContainText("group joke one");
   await expect(report(page).locator("#zipBtn")).toBeHidden(); // the website has its own download buttons
@@ -151,6 +153,58 @@ test("saves the current slide as a PNG", async ({ page }) => {
   const [dl] = await Promise.all([page.waitForEvent("download"), report(page).locator("#pngBtn").click()]);
   expect(dl.suggestedFilename()).toBe("imessage-wrapped-01.png");
   expect(readFileSync(await dl.path()).subarray(1, 4).toString()).toBe("PNG");
+});
+
+test("opens a top group chat's own Wrapped, and downloads just that", async ({ page }) => {
+  const w = watch(page);
+  await ready(page);
+  await page.waitForLoadState("networkidle");
+  const before = w.requests.length;
+  await make(page);
+  const rep = report(page), stories = page.locator("#stories button"), active = rep.locator(".slide.active");
+  await expect(rep.locator("html")).toHaveAttribute("data-ready", "1");
+  await expect(stories).toHaveText(["Your 2026", "Test Group", "(415) 555-0104, Bob"]);
+  await expect(stories.first()).toHaveAttribute("aria-pressed", "true");
+
+  // The last slide of the main story is the menu. It isn't an image to save.
+  await rep.locator("#story").click(); // gives it keyboard focus
+  await page.keyboard.press("End");
+  await expect(active.locator(".pick")).toHaveCount(2);
+  await expect(rep.locator("#pngBtn")).toBeHidden();
+  await active.locator(".pick").first().focus();
+  await page.keyboard.press("Space");
+  await expect(active).toContainText("Test Group");
+  await expect(stories.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(active).toContainText(/Test Group\s*Wrapped\s*2026\s*The group chat's year in texts\./);
+  await expect(page.locator("#result h2")).toHaveText("Test Group 2026 Wrapped");
+  const text = await rep.locator("#slides").textContent();
+  expect(text).toContain("funniest people in the chat");
+  expect(text).not.toMatch(/sticker|hype/i);
+
+  // Downloads follow the open story.
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#dlHtml").click()]);
+  expect(dl.suggestedFilename()).toBe("imessage-wrapped-test-group-2026.html");
+  const html = readFileSync(await dl.path(), "utf8");
+  expect(html).toContain("my group joke");
+  expect(html).not.toContain("hi day 10"); // from a one-on-one chat
+  const n = Number(await rep.locator("html").getAttribute("data-slides"));
+  const [zipDl] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), page.locator("#dlZip").click()]);
+  expect(zipDl.suggestedFilename()).toBe("imessage-wrapped-test-group-2026-slides.zip");
+  const zip = readFileSync(await zipDl.path());
+  expect(zip.readUInt16LE(zip.length - 22 + 10)).toBe(n);
+
+  // Back goes to the menu; the page's buttons work too.
+  await rep.locator("#backBtn").click();
+  await expect(active.locator(".pick")).toHaveCount(2);
+  await stories.nth(2).click();
+  await expect(active).toContainText("(415) 555-0104, Bob");
+  await stories.first().click();
+  await expect(active).toContainText("Your year in texts");
+  await expect(page.locator("#result h2")).toHaveText("Your 2026 Wrapped");
+  await expect(rep.locator("#backBtn")).toBeHidden();
+  expect(network(w.requests.slice(before))).toEqual([]);
+  expect(w.csp).toEqual([]);
+  expect(w.errors).toEqual([]);
 });
 
 test("explains wrong files", async ({ page }) => {

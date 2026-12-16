@@ -17,7 +17,7 @@ const PYODIDE = join(ROOT, "node_modules", "pyodide");
 const VENDOR = join(ROOT, "vendor");
 
 const PYODIDE_FILES = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"];
-const PY_FILES = ["__init__.py", "stats.py", "contacts.py", "render.py",
+const PY_FILES = ["__init__.py", "stats.py", "groups.py", "contacts.py", "render.py",
   "report/report.css", "report/body.html", "report/report.js",
   "fonts/BricolageGrotesque-latin.woff2", "fonts/BricolageGrotesque-latin-ext.woff2"];
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; " +
