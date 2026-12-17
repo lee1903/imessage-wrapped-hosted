@@ -12,7 +12,8 @@
     "test:py": "python3 -m pytest tests -q",
     "test:web": "node scripts/build.mjs && playwright test",
     "bench": "node scripts/bench.mjs",
-    "previews": "node scripts/previews.mjs"
+    "previews": "node scripts/previews.mjs",
+    "favicons": "node scripts/favicons.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

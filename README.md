@@ -136,7 +136,7 @@ The same Python code (`imwrapped/`) powers both the website and the command line
 | `imwrapped/report/` | the story's HTML, CSS and JavaScript, including the PNG and zip export |
 | `web/` | the site: `index.html`, `app.js` (page logic), `worker.js` (runs Python), `_headers` |
 | `vercel.json`, `netlify.toml` | hosting config |
-| `scripts/` | `build.mjs`, `serve.mjs` (local server with production headers), `headers.mjs`, `bench.mjs`, `previews.mjs` |
+| `scripts/` | `build.mjs`, `serve.mjs` (local server with production headers), `headers.mjs`, `bench.mjs`, `previews.mjs`, `favicons.mjs` (`npm run favicons` redraws the site icon) |
 | `web/img/` | the sample slides on the landing page, made from invented data in `scripts/preview_data.py` (`npm run previews` redraws them) |
 | `tests/` | Python tests, synthetic fixtures, Playwright browser tests |
 | `wrapped.py`, `render.py`, `export.py` | the command line |

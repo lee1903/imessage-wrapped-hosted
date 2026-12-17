@@ -39,6 +39,13 @@ test("loads under the CSP with no violations or errors", async ({ page }) => {
   // Link preview: the summary slide, with a description.
   expect(await page.locator('meta[property="og:image"]').getAttribute("content")).toMatch(/img\/sample-summary\.jpg$/);
   expect(await page.locator('meta[property="og:description"]').getAttribute("content")).toBeTruthy();
+  // Site icons: real image files, at the paths search engines look for.
+  for (const path of ["/favicon.ico", "/favicon-192.png", "/apple-touch-icon.png"]) {
+    await expect(page.locator(`link[href="${path.slice(1)}"]`)).toHaveCount(1);
+    const r = await page.request.get(path);
+    expect(r.status()).toBe(200);
+    expect(r.headers()["content-type"]).toMatch(/^image\//);
+  }
   // The three sample slides load (from this site).
   const imgs = page.locator(".showcase img");
   await expect(imgs).toHaveCount(3);
