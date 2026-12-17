@@ -75,6 +75,7 @@ test("makes the report with zero network requests after files are chosen", async
   await expect(report(page).locator("#zipBtn")).toBeHidden(); // the website has its own download buttons
   // In-page links don't navigate, so page analytics has nothing to report.
   const url = page.url();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); // the nav is replaced while the story is on screen
   await page.locator('nav a[href="#privacy"]').click();
   await page.locator('a[href="#steps"]').click();
   expect(page.url()).toBe(url);
@@ -205,6 +206,60 @@ test("opens a top group chat's own Wrapped, and downloads just that", async ({ p
   expect(network(w.requests.slice(before))).toEqual([]);
   expect(w.csp).toEqual([]);
   expect(w.errors).toEqual([]);
+});
+
+test("the header offers the Wrappeds and downloads once you scroll past them", async ({ page }) => {
+  await ready(page);
+  const top = page.locator("#topResult"), brand = page.locator(".brand");
+  await expect(top).toBeHidden();
+  await make(page);
+  await expect(report(page).locator("html")).toHaveAttribute("data-ready", "1");
+  await expect(page.locator("#stories button").first()).toBeInViewport();
+  await expect(top).toBeHidden(); // the controls above the story are still on screen
+  await expect(brand).toBeVisible();
+
+  // With the whole story on screen, the header has them, whatever the window's height.
+  for (const height of [600, 720, 900, 1100]) {
+    await page.setViewportSize({ width: 1280, height });
+    await page.locator("#stories").evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(top).toBeHidden();
+    await page.locator(".frame-wrap").evaluate((e) => e.scrollIntoView({ block: "end", behavior: "instant" }));
+    await expect(top).toBeVisible();
+  }
+  await expect(brand).toBeHidden();
+  const pills = top.locator(".story-btn");
+  await expect(pills).toHaveText(["Your 2026", "Test Group", "(415) 555-0104, Bob"]);
+  await pills.nth(1).click();
+  await expect(report(page).locator(".slide.active")).toContainText("Test Group");
+  await expect(pills.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#stories button").nth(1)).toHaveAttribute("aria-pressed", "true");
+  // The download button opens a menu; Escape, or a click in the story, closes it.
+  const menu = page.locator("#dlMenu"), dlBtn = page.locator("#dlMenuBtn");
+  await expect(menu).toBeHidden();
+  await dlBtn.click();
+  await expect(menu.locator("button")).toHaveText(["Download HTML", "Download slides (.zip)"]);
+  await expect(dlBtn).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await dlBtn.click();
+  await report(page).locator("#story").click();
+  await expect(menu).toBeHidden();
+  await dlBtn.click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), top.locator(".js-dl-html").click()]);
+  await expect(menu).toBeHidden();
+  await dlBtn.click();
+  expect(dl.suggestedFilename()).toBe("imessage-wrapped-test-group-2026.html");
+  const [zip] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), top.locator(".js-dl-zip").click()]);
+  expect(zip.suggestedFilename()).toBe("imessage-wrapped-test-group-2026-slides.zip");
+  await expect(menu).toBeHidden();
+  await expect(top.locator(".js-dl-zip")).toHaveText("Download slides (.zip)"); // the label comes back
+  await expect(page.locator("#dlZip")).toHaveText("Download slides (.zip)");
+
+  // Past the story, the usual header returns. (A short window, so the story is off screen at the footer.)
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.locator(".foot").evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+  await expect(top).toBeHidden();
+  await expect(brand).toBeVisible();
 });
 
 test("explains wrong files", async ({ page }) => {

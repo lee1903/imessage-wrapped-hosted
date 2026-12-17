@@ -26,7 +26,10 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .wrap{max-width:1024px;margin:0 auto;padding:0 24px}
 
 /* ---------------------------------------------------------------- nav */
-.top{position:sticky;top:0;z-index:50;height:var(--nav);background:color-mix(in srgb,var(--bg) 72%,transparent);
+/* Fixed, not sticky: with scroll-padding, browsers treat what's in a sticky header as scrolled out of view,
+   so focusing a button there would scroll the page. */
+body{padding-top:var(--nav)}
+.top{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--nav);background:color-mix(in srgb,var(--bg) 72%,transparent);
   -webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid #ffffff12}
 .top-in{max-width:1024px;height:100%;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{font-family:var(--display);font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink)!important;text-decoration:none!important;display:flex;align-items:center;gap:10px}
@@ -37,6 +40,26 @@ kbd{font:600 .8em/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid
 .top nav a:hover{color:var(--ink)}
 .nav-cta{font:700 13px/1 var(--sans);color:var(--acc-ink);background:var(--acc);border:0;border-radius:999px;padding:8px 14px;cursor:pointer}
 .nav-cta:hover{filter:brightness(1.08)}
+/* the header while you're looking at your story: which Wrapped on the left, downloads on the right */
+.top-in{transition:opacity .2s,visibility .2s}
+.top-result{position:absolute;inset:0;gap:20px;opacity:0;visibility:hidden}
+.top.in-result .top-in{opacity:0;visibility:hidden}
+.top.in-result .top-result{opacity:1;visibility:visible}
+.top-stories{position:relative;flex:1;min-width:0;display:flex;gap:6px;padding:4px 20px 4px 0;overflow-x:auto;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.top-stories::-webkit-scrollbar{display:none}
+.top-stories .story-btn{flex:none;font-size:13px;padding:7px 12px;max-width:150px}
+.top-stories .story-btn:focus-visible{outline-width:2px;outline-offset:1px}
+.top-dl{flex:none;position:relative}
+.dl-btn{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);cursor:pointer}
+.dl-btn:hover{filter:brightness(1.08)}
+.dl-btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.busy .dl-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+.dl-menu{position:absolute;top:calc(100% + 12px);right:0;min-width:220px;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #000a}
+.dl-menu button{display:block;width:100%;text-align:left;font:600 15px/1.2 var(--sans);color:var(--ink);background:none;border:0;border-radius:10px;padding:11px 12px;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.dl-menu button:hover:not(:disabled){background:#ffffff14}
+.dl-menu button:disabled{color:var(--muted);cursor:default}
+.dl-menu button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 
 /* ---------------------------------------------------------------- sections */
 .section{--pad:88px;padding:var(--pad) 0}
@@ -194,8 +217,11 @@ select{font:700 17px var(--sans);color:var(--ink);background:#ffffff10;border:1p
 .story-btn:hover{background:#ffffff1c}
 .story-btn[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .story-btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-.frame-wrap{margin-top:44px;border-radius:26px;overflow:hidden;background:#050505;border:1px solid var(--line)}
-.frame-wrap iframe{display:block;width:100%;height:min(88vh,960px);border:0}
+/* The gap above the story is big enough that, with the whole story on screen, the buttons above it have
+   gone under the header and the header shows them instead (64px to spare). Capped for very tall windows. */
+.result{--story-h:min(88vh,960px)}
+.frame-wrap{margin-top:clamp(96px,calc(100vh - var(--story-h) - var(--nav) + 64px),240px);border-radius:26px;overflow:hidden;background:#050505;border:1px solid var(--line)}
+.frame-wrap iframe{display:block;width:100%;height:var(--story-h);border:0}
 
 /* ---------------------------------------------------------------- FAQ */
 .faq{max-width:760px;margin:52px auto 0;border-top:1px solid var(--line)}
@@ -230,6 +256,7 @@ select{font:700 17px var(--sans);color:var(--ink);background:#ffffff10;border:1p
   .top nav a{display:none}
   .top nav{gap:16px}
   .brand{font-size:17px}
+  .top-result{gap:10px}
   .go{flex-direction:column;gap:16px}.go .btn{width:100%}
   .statement{padding:48px 24px 60px}
   .foot .wrap{flex-direction:column}

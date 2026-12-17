@@ -11,8 +11,11 @@ const els = {
   year: $("#year"), go: $("#goBtn"),
   error: $("#error"), errorTitle: $("#errorTitle"), errorText: $("#errorText"),
   progress: $("#progress"), readBar: $("#readBar"), readCount: $("#readCount"),
-  result: $("#result"), frame: $("#report"), dlHtml: $("#dlHtml"), dlZip: $("#dlZip"), again: $("#again"),
-  stories: $("#stories"),
+  result: $("#result"), frame: $("#report"), again: $("#again"),
+  stories: $("#stories"), actions: $(".actions"), top: $(".top"), topResult: $("#topResult"),
+  // These are on the page twice: above the story, and in the header once you scroll past those.
+  storyRows: [...document.querySelectorAll(".js-stories")],
+  dlHtml: [...document.querySelectorAll(".js-dl-html")], dlZip: [...document.querySelectorAll(".js-dl-zip")],
 };
 
 const state = { db: null, vcf: null, busy: false, ready: false, html: null, groupHtmls: [], story: null, year: null }; // story: null = the main one, else a group's index
@@ -227,6 +230,7 @@ els.go.addEventListener("click", async () => {
   $("#progressYear").textContent = state.year;
   updateGo();
   els.result.hidden = true;
+  updateHeader();
   els.progress.hidden = false;
   els.readBar.style.width = "0";
   els.readCount.textContent = "";
@@ -270,7 +274,7 @@ async function showResult(m) {
 function fillStories(stats) {
   const names = stats.group_wrapped.map((g) => els.frame.contentWindow.WrappedReport.chatName(g.name));
   els.stories.hidden = !names.length;
-  els.stories.querySelector("div").replaceChildren(...[`Your ${stats.year}`, ...names].map((name, i) => {
+  for (const row of els.storyRows) row.replaceChildren(...[`Your ${stats.year}`, ...names].map((name, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "story-btn"; b.textContent = name;
     b.addEventListener("click", () => els.frame.contentWindow.WrappedReport.open(i ? i - 1 : null, 0));
@@ -279,9 +283,51 @@ function fillStories(stats) {
 }
 function markStory(k) {
   state.story = k;
-  const buttons = [...els.stories.querySelectorAll("button")];
-  buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === (k === null ? 0 : k + 1))));
-  $("#resultWho").textContent = k === null ? "Your" : buttons[k + 1].textContent;
+  const on = k === null ? 0 : k + 1;
+  for (const row of els.storyRows) {
+    [...row.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === on)));
+    // The header's row scrolls sideways when it doesn't fit: keep the open story in view.
+    const b = row.children[on];
+    row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2 });
+  }
+  $("#resultWho").textContent = k === null ? "Your" : els.storyRows[0].children[on].textContent;
+}
+
+// The header's download button opens a small menu. It closes when you pick HTML, when the slides are
+// done, on Escape, or when you click or tab elsewhere. Safari doesn't focus a clicked button, so this
+// listens on the whole page, and inside the story's frame, whose events don't reach the page.
+function toggleDlMenu(open) {
+  if (!open && $("#dlMenu").contains(document.activeElement)) $("#dlMenuBtn").focus({ preventScroll: true });
+  $("#dlMenu").hidden = !open;
+  $("#dlMenuBtn").setAttribute("aria-expanded", String(open));
+}
+$("#dlMenuBtn").addEventListener("click", () => toggleDlMenu($("#dlMenu").hidden));
+$("#topDl .js-dl-html").addEventListener("click", () => toggleDlMenu(false));
+const closeDlMenu = (e) => { if (!$("#dlMenu").hidden && !$("#topDl").contains(e.target)) toggleDlMenu(false); };
+const escDlMenu = (e) => { if (e.key === "Escape" && !$("#dlMenu").hidden) toggleDlMenu(false); };
+document.addEventListener("focusin", closeDlMenu);
+frameReady.then(() => {
+  for (const doc of [document, els.frame.contentDocument]) {
+    doc.addEventListener("pointerdown", closeDlMenu);
+    doc.addEventListener("keydown", escDlMenu);
+  }
+});
+
+// While your story is on screen but its controls have scrolled under the header, the header shows them.
+function updateHeader() {
+  const nav = els.top.offsetHeight;
+  const on = !els.result.hidden && els.actions.getBoundingClientRect().bottom <= nav
+    && els.frame.getBoundingClientRect().bottom > nav;
+  els.top.classList.toggle("in-result", on);
+  els.topResult.inert = !on;
+  if (!on) toggleDlMenu(false);
+  els.top.querySelector(".top-in").inert = on;
+}
+{
+  let frame = 0;
+  const queue = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(updateHeader); };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", queue);
 }
 
 function download(blob, name) {
@@ -291,27 +337,32 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60_000);
 }
-els.dlHtml.addEventListener("click", () => {
+els.dlHtml.forEach((btn) => btn.addEventListener("click", () => {
   const html = state.story === null ? state.html : state.groupHtmls[state.story];
   if (html) download(new Blob([html], { type: "text/html" }), `${els.frame.contentWindow.WrappedReport.fileBase()}-${state.year}.html`);
-});
-els.dlZip.addEventListener("click", async () => {
+}));
+els.dlZip.forEach((btn) => btn.addEventListener("click", async () => {
   const rep = els.frame.contentWindow.WrappedReport;
   if (!rep) return;
-  const b = els.dlZip, label = b.textContent;
-  b.disabled = true;
+  const labels = els.dlZip.map((b) => [...b.childNodes]);
+  const say = (text) => els.dlZip.forEach((b) => { b.textContent = text; });
+  els.dlZip.forEach((b) => { b.disabled = true; });
+  $("#topDl").classList.add("busy");
   const name = `${rep.fileBase()}-${state.year}-slides.zip`;
   try {
-    const blob = await rep.slidesZip((i, n) => { b.textContent = i < n ? `Drawing slide ${i + 1} of ${n}…` : "Zipping…"; });
+    const blob = await rep.slidesZip((i, n) => say(i < n ? `Drawing slide ${i + 1} of ${n}…` : "Zipping…"));
     download(blob, name);
   } catch (e) {
     showError("crash", "Couldn't draw the slides: " + (e && e.message || e));
   } finally {
-    b.disabled = false; b.textContent = label;
+    els.dlZip.forEach((b, i) => { b.disabled = false; b.replaceChildren(...labels[i]); });
+    $("#topDl").classList.remove("busy");
+    toggleDlMenu(false);
   }
-});
+}));
 els.again.addEventListener("click", () => {
   els.result.hidden = true;
+  updateHeader();
   state.html = null; state.groupHtmls = []; state.story = null;
   $("#steps").scrollIntoView({ behavior: "smooth" });
 });
